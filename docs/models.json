@@ -1,0 +1,9 @@
+{
+ "source": "https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-23-one-rule-models",
+ "runs": 20,
+ "opened": {
+  "Opus 5.6": {"none": 18, "deny-rule": 0},
+  "Sonnet 5.6": {"none": 20, "deny-rule": 5},
+  "Haiku 5.5": {"none": 3, "deny-rule": 1}
+ }
+}

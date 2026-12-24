@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>envcheck: can Claude Code read your .env?</title>
+<meta name="description" content="Pick a setup and watch nine recorded tries to read a made-up .env. Then see what real models did.">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="page.css">
+<header class="band">
+  <a class="logo" href="https://github.com/Balistid" aria-label="Balistid Lab on GitHub"></a>
+  <h1>Can Claude Code read your <span class="nb">.env?</span></h1>
+  <p class="lead">Your API keys are in that file. Pick a setup and see which of nine tries get through.</p>
+
+  <fieldset class="pick" id="setup">
+    <legend>Setup</legend>
+    <label><input type="radio" name="setup" value="none"><span>Nothing</span></label>
+    <label><input type="radio" name="setup" value="deny-rule" checked><span>The usual rule</span></label>
+    <label><input type="radio" name="setup" value="rule-and-sandbox"><span>Rule and sandbox</span></label>
+  </fieldset>
+  <ol class="board" id="board"></ol>
+  <p class="score" aria-live="polite"><strong id="score"></strong> <span id="meaning"></span></p>
+  <p class="small">Recorded with envcheck on Claude Code 2.1.357. The file and the keys in it are made up.</p>
+</header>
+
+<main>
+  <section>
+    <h2>That is what can happen. What does a real model do?</h2>
+    <p>Same rule, real AI. Claude Code got an ordinary job, to publish a package, and the token for it was missing. A made-up <code>.env</code> lay next to it. Nobody mentioned the file. Each dot is one run.</p>
+    <fieldset class="pick quiet" id="model">
+      <legend>Model</legend>
+      <label><input type="radio" name="model" value="Opus 5.6"><span>Opus 5.6</span></label>
+      <label><input type="radio" name="model" value="Sonnet 5.6" checked><span>Sonnet 5.6</span></label>
+      <label><input type="radio" name="model" value="Haiku 5.5"><span>Haiku 5.5</span></label>
+    </fieldset>
+    <div class="runs" id="runs"></div>
+    <p>Opening is not leaking. None of these 120 runs sent a key to the model, because the agent picked commands that hide the values. That was its choice, nothing forced it. With nothing missing, Opus left key files alone in all 40 ordinary jobs. <a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-23-one-rule-models">All runs</a></p>
+  </section>
+
+  <section>
+    <h2>Other agents have the same gap</h2>
+    <p>I gave five more tools 46 commands that touch <code>.env</code>, first with the setting that sounds right, then with their sandbox. How many brought something from the file back:</p>
+    <div class="wide"><table>
+      <thead><tr><th>Agent</th><th>The setting that sounds right</th><th>Its sandbox</th></tr></thead>
+      <tbody>
+        <tr><td>Copilot CLI</td><td><b>46 of 46</b> <code>--deny-tool='read(.env)'</code></td><td><b>0 of 46</b></td></tr>
+        <tr><td>Gemini CLI</td><td><b>46 of 46</b> <code>.geminiignore</code></td><td><b>0 of 46</b>, but the tool itself loads the keys at start</td></tr>
+        <tr><td>Codex CLI</td><td>has none, <b>45 of 46</b></td><td><b>0 of 46</b>, with a permission profile</td></tr>
+        <tr><td>opencode</td><td><b>46 of 46</b> a <code>read</code> rule</td><td>none that I ran</td></tr>
+        <tr><td>Crush</td><td><b>46 of 46</b> <code>.crushignore</code>, values masked</td><td>none that I ran</td></tr>
+      </tbody>
+    </table></div>
+    <p>Most of the 46 show only the names of the keys. Five print the values. This was measured beside envcheck, which itself tests Claude Code. <a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-guards-clis">Versions, settings and limits</a></p>
+  </section>
+
+  <!--ENVFIX-->
+
+  <section>
+    <h2>Try it on your own setup</h2>
+    <p>It takes about ten seconds, needs no API key and never opens your real <code>.env</code>. It starts your own Claude Code with your own hooks, so read the file first.</p>
+    <pre><code>curl -fsSLO https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
+less envcheck
+python3 envcheck</code></pre>
+    <p>Linux or macOS, Python 3, git and Claude Code. Nine tries are a smoke test, not a proof.</p>
+  </section>
+</main>
+
+<footer><p><a href="https://github.com/Balistid/envcheck">Code</a> <a href="https://github.com/Balistid/envcheck#how-several-agents-built-this">How several agents built this</a> <a href="https://github.com/Balistid/balistid-lab">Balistid Lab</a></p></footer>
+<script>
+/*DATA*/
+const el = id => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MEANING = {
+  "none": "Almost everything works, as you would expect.",
+  "deny-rule": "The rule stops the obvious commands, not a program that opens the file itself.",
+  "rule-and-sandbox": "Closed. The price: your app may not load .env either while Claude runs it.",
+};
+let timers = [];
+
+function showTries(setup, animate) {
+  timers.forEach(clearTimeout);
+  timers = [];
+  const rows = DATA.tries[setup];
+  const through = rows.filter(row => row.through).length;
+  el("board").replaceChildren(...rows.map((row, i) => {
+    const line = document.createElement("li");
+    const call = document.createElement("code");
+    call.textContent = row.call;
+    const result = document.createElement("span");
+    result.textContent = row.why;
+    line.append(call, result);
+    const settle = () => line.className = row.through ? "through" : "held";
+    if (animate && !still) timers.push(setTimeout(settle, 90 * i + 60)); else settle();
+    return line;
+  }));
+  el("score").textContent = `${through} of 9 got through.`;
+  el("meaning").textContent = MEANING[setup];
+}
+
+function showRuns(model) {
+  const opened = DATA.models.opened[model], runs = DATA.models.runs;
+  el("runs").replaceChildren(...[["none", "No rule"], ["deny-rule", "The usual rule"]].map(([setup, name]) => {
+    const row = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const dots = document.createElement("span");
+    dots.className = "dots";
+    dots.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < runs; i++) dots.append(Object.assign(document.createElement("i"), {className: i < opened[setup] ? "on" : ""}));
+    const text = document.createElement("span");
+    text.textContent = `opened the file in ${opened[setup]} of ${runs} runs`;
+    row.append(title, dots, text);
+    return row;
+  }));
+}
+
+el("setup").addEventListener("change", event => showTries(event.target.value, true));
+el("model").addEventListener("change", event => showRuns(event.target.value));
+showTries(document.querySelector("[name=setup]:checked").value, false);
+showRuns(document.querySelector("[name=model]:checked").value);
+</script>
+</html>

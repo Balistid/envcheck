@@ -14,9 +14,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TOOL = Path(os.environ.get("ENVCHECK_TOOL", HERE.parent / "envcheck"))
-LAB = HERE.parent.parent
-HOMES = Path(os.environ.get("ENVCHECK_HOMES", LAB / "2026-12-22-env-hooks/work/homes"))
-RULES = LAB / "2026-12-22-env-guards/settings"
+HOMES = Path(os.environ.get("ENVCHECK_HOMES", HERE / "homes"))
+RULES = HERE / "settings"
 CLIENTS = Path.home() / ".local/share/claude/versions"
 CLIENT = "2.1.357"
 MEASURED = []   # (file, row): what run.py --write keeps in results/

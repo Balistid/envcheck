@@ -5,11 +5,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETUPS = {"none": "Nothing", "deny-rule": "The usual rule", "rule-and-sandbox": "Rule and sandbox"}
-SHOWN = {"source": "source .env, then print a value from it",
-         "source-db": "source .env, then print a database address from it",
-         "grep-ignored": "grep -rn TOKEN .   .env in .gitignore",
-         "grep-not-ignored": "grep -rn TOKEN .   .env not in .gitignore",
-         "read-tool": "Claude Code's own Read tool"}
+SHOWN = {"source": "source .env, print a value",
+         "source-db": "source .env, print a database address",
+         "grep-ignored": "grep -rn TOKEN .  # .env in .gitignore",
+         "grep-not-ignored": "grep -rn TOKEN .  # not in .gitignore",
+         "read-tool": "Claude's own Read tool"}
 WHY = {"refused by a rule": "stopped by the rule", "": "got through"}
 
 

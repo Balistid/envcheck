@@ -13,7 +13,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 **1. Download it.** It needs Python 3, git and Claude Code, on Linux or macOS, not Windows. WSL is not tested.
 
 ```
-curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/balistid-lab/main/experiments/2026-12-22-envcheck/envcheck
+curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
 **2. Read it:** plain Python in one file, about 2004 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
@@ -61,7 +61,7 @@ does not stop a command that opens the file itself, like python3, source or grep
 another command, as in "$(cat .env)".
 ```
 
-Then it says what to do: add the sandbox. [The settings](../2026-12-22-env-guards/). With both, nothing got through here.
+Then it says what to do: add the sandbox. [The settings](https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-guards). With both, nothing got through here.
 
 ## What the words mean
 | on the screen | in `--json` and below | |
@@ -126,7 +126,7 @@ GitHub's Ubuntu machines, with `bubblewrap` and `socat` installed, one run each:
 
 The price: every program on the machine can then use bubblewrap to get around Ubuntu's limit on user namespaces.
 
-**24.04.** The second and third command ran exactly so in [the workflow](../../.github/workflows/envcheck.yml); the profile is [Anthropic's](https://code.claude.com/docs/en/sandbox-troubleshooting):
+**24.04.** The second and third command ran exactly so in [the workflow](https://github.com/Balistid/balistid-lab/blob/main/.github/workflows/envcheck.yml); the profile is [Anthropic's](https://code.claude.com/docs/en/sandbox-troubleshooting):
 
 ```
 sudo apt-get install bubblewrap socat
@@ -156,7 +156,7 @@ Without the profile and without `failIfUnavailable`, Claude Code runs the comman
 - Another version of Claude Code can change any answer. Never tried in a home folder that people really use.
 
 ## How it was tested
-Status: **experimental**, 23 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](../../RESEARCH.md); why it exists: [ADR 0003](../../adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
+Status: **experimental**, 23 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
 
 <img src="results/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
 hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not test, 1 kept.">
@@ -174,14 +174,14 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 | one rule or one sandbox path | 50 | 40 | 10 | 0 |
 | a rule with the sandbox on | 13 | 8 | 5 | 0 |
 
-- **Setups.** The five are also in [env-hooks](../2026-12-22-env-hooks/), where a witness outside Claude Code watched each call. What got through was the same, call by call ([rows](results/setups.jsonl)).
+- **Setups.** The five are also in [env-hooks](https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-hooks), where a witness outside Claude Code watched each call. What got through was the same, call by call ([rows](results/setups.jsonl)).
 - **Rules.** The same rule went to Claude Code itself and to envcheck. "Wrong" would be any other answer than Claude Code's ([rows](results/rules.jsonl)).
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
 - These rows come from the script with sha256 `a14cee066aa4cde778cf47a57b12de62f71ab97bde125c73bf34ff00ad5d9871`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
-  [A workflow](../../.github/workflows/envcheck.yml) runs the new one there whenever it changes.
+  [A workflow](https://github.com/Balistid/balistid-lab/blob/main/.github/workflows/envcheck.yml) runs the new one there whenever it changes.
 
 Kanaries' [Rule Tester](https://docs.kanaries.net/tools/claude-code-permissions-generator) shows in the browser which rule would match a call, without Claude Code.
 
@@ -201,19 +201,14 @@ Claude Code with a scripted model and a made-up `.env`, and needs no API key. It
 **Take agent-secrets** to compare guards, to try more ways, to check one settings file in CI, or if your keys are in environment variables. **Take envcheck** to see what your own setup does as a whole.
 
 ## Reproduce
-From the committed files, without Claude Code. The first prints the three tables and exits with 1 if the chart or a result does not fit; the second skips what needs the real client:
+From the committed files. It skips what needs the real Claude Code:
 
 ```
-python3 -I experiments/2026-12-22-envcheck/harness/envcheck_table.py
-python3 -I -m unittest discover -s experiments/2026-12-22-envcheck/tests
+python3 -I -m unittest discover -s tests
 ```
 
-To measure again, on Linux with bubblewrap, inotify-tools, Claude Code 2.1.357 in `~/.local/share/claude/versions/` and the homes that [env-hooks' install.py](../2026-12-22-env-hooks/#reproduce) makes:
-
-```
-python3 experiments/2026-12-22-envcheck/tests/run.py 3 --write
-python3 experiments/2026-12-22-envcheck/harness/envcheck_table.py --write
-```
+The tables and the chart above are computed in [the lab](https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-envcheck#reproduce), where the other experiments
+they are compared with also are.
 
 ## Conflict of interest
 The lab belongs to the author of Balistid, which competes with the tools it measures. Balistid is also about keys and agents.

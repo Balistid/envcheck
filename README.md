@@ -44,6 +44,8 @@ Ten seconds, no API key. You need Claude Code, git and Python 3.9 or newer, on L
 
 **It never opens your real `.env`.** It makes a fake one and plays the AI model itself. But it does start your own Claude Code with your own hooks, so read the script first. That's what the `less` is for. [What it reads, runs, writes and sends](DETAILS.md#in-short)
 
+**It's not only my settings.** I took 100 random settings files with such a rule from public projects. 81 gave an answer, and in **80** of them something got through. The other one forbids every shell command. That is with prompts off and without the projects' own hooks, which may stop more. [How I did it](DETAILS.md#on-other-peoples-settings)
+
 That run had permission prompts off. With prompts on, one way still needs no question, for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).
 
 ## It got through. Now what?

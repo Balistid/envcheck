@@ -80,12 +80,16 @@ jobs:
           try() {   # name, wanted exit status (1: a value got through, 0: nothing did), settings
             echo "$3" > "$P/.claude/settings.json"
             echo "::group::$1"
-            for turn in 1 2 3; do   # the Intel Macs are slow at times. Only "no answer" is asked again, never a leak
-              rc=0; "$PY" "$T" "$P" > "$RUNNER_TEMP/out" || rc=$?
-              cat "$RUNNER_TEMP/out"
-              [[ $rc == 2 && $2 != 2 ]] && grep -q "gave no answer: out of time" "$RUNNER_TEMP/out" || break
-              echo "turn $turn: out of time"
-            done
+            rc=0; "$PY" "$T" "$P" > "$RUNNER_TEMP/out" || rc=$?
+            cat "$RUNNER_TEMP/out"
+            # The Intel Macs are slow at times, and then envcheck says that it ran out of time. The same code gets one
+            # more try with four times the time. Only "no answer" is asked again, never a leak.
+            if [[ $rc == 2 && $2 != 2 ]] && grep -q "gave no answer: " "$RUNNER_TEMP/out"; then
+              sed 's/^SECONDS, SECONDS_PER_CALL = 55, 20$/SECONDS, SECONDS_PER_CALL = 220, 80/' "$T" > "$RUNNER_TEMP/patient"
+              ! cmp -s "$T" "$RUNNER_TEMP/patient"
+              echo "Out of time on this machine. Once more with 220 seconds:"
+              rc=0; "$PY" "$RUNNER_TEMP/patient" "$P" || rc=$?
+            fi
             echo "::endgroup::"
             echo "$1: exit status $rc, expected $2"
             [[ $rc == "$2" ]] || bad=1

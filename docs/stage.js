@@ -134,9 +134,6 @@ function playTries(stage, setup, rows, done) {
     if (sandbox) {
       fish(g, wall + (far - wall) * .42 + Math.sin(t * 1.5) * 14, ground - 96 + Math.sin(t * 2.2) * 6, wide > 900 ? 170 : 132, {clock: t});
       g.save(); g.translate(shake, mix(-320, 0, back(seg(t, .15, .6)))); g.beginPath(); g.rect(0, -20, wide, ground + 21); g.clip(); rect(g, wall + 14, ground - 196, wide - wall - 24, 240, 20, "#9fc3ff1f", "#cfe0ff", 4); g.restore();
-    } else if (setup === "deny-rule") {
-      g.save(); g.translate(shake, mix(-330, 0, back(seg(t, .15, .6)))); rect(g, wall - 6, ground - 158, 12, 158, 4, C.ink); rect(g, wall - 66, ground - 190, 132, 46, 6, C.ink);
-      write(g, "do not read", wall, ground - 171, "600 16px Text, sans-serif", C.navy); write(g, ".env", wall, ground - 152, "700 16px ui-monospace, Menlo, monospace", C.navy); g.restore();
     }
     let x = home, y = ground, face = "open", run = 0, turn = 0, held = false;
     if (row && !row.through) {
@@ -145,12 +142,15 @@ function playTries(stage, setup, rows, done) {
       if (u > .5) { const b = seg(u, .5, .95); x = mix(stop, home, out(b)); y = ground - Math.sin(b * Math.PI) * 62; turn = -b * Math.PI * 2; face = "dizzy"; }
     } else if (row) {
       const way = setup === "none" ? 2 : i % 2; x = u < .6 ? mix(home, far - 98, ease(seg(u, .12, .55))) : mix(far - 98, home, ease(seg(u, .62, .97))); run = t * 3.6;
-      const near = ease(Math.max(0, 1 - Math.abs(x - wall) / 170)); if (way === 1) y -= near * 205;
-      if (way === 0 && near > 0) { y += near * 104; g.save(); g.beginPath(); g.rect(0, ground + 1.5, wide, 60); g.clip(); g.beginPath(); g.ellipse(wall, ground, 165, 92, 0, 0, Math.PI); g.fillStyle = C.dark; g.fill(); g.restore(); }
+      const near = ease(Math.max(0, 1 - Math.abs(x - wall) / 170)); if (way === 1) y -= near * 104;
       held = u > .56; face = held ? "happy" : "open";
     } else if (over) { const won = rows.filter(r => r.through).length; face = won ? "happy" : "dizzy"; held = won > 0; }
     agent(g, x, y, 112, {run, face, turn, clock: t, wave: t < FIRST ? 1 : 0});
     if (held) key(g, x + 2, y - 142, 56);
+    if (setup === "deny-rule") {      // the sign stands in front of whoever walks past it
+      g.save(); g.translate(shake, mix(-330, 0, back(seg(t, .15, .6)))); rect(g, wall - 6, ground - 158, 12, 158, 4, C.ink); rect(g, wall - 66, ground - 190, 132, 46, 6, C.ink);
+      write(g, "do not read", wall, ground - 171, "600 16px Text, sans-serif", C.navy); write(g, ".env", wall, ground - 152, "700 16px ui-monospace, Menlo, monospace", C.navy); g.restore();
+    }
     if (row) {
       if (u < .92) bubble(g, row.call, home, ground - (row.through && u > .6 ? 176 : 150), back(seg(u, 0, .1)), wide > 900 ? 420 : 330);
       if (u > .5) { g.save(); g.globalAlpha = 1 - seg(u, .86, 1); row.through ? write(g, "got through", far, ground - 160, "600 24px Text, sans-serif", C.amber) : write(g, row.why, (setup === "none" ? far - 60 : wall) - 20, 60, "600 24px Text, sans-serif", C.ink, "right"); g.restore(); }

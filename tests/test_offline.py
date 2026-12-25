@@ -29,7 +29,7 @@ loader = importlib.machinery.SourceFileLoader("envcheck", str(EXP / "envcheck"))
 E = importlib.util.module_from_spec(importlib.util.spec_from_loader("envcheck", loader))
 loader.exec_module(E)
 README = (EXP / "DETAILS.md").read_text()
-SETUPS, RULES, PROMPTS = ([json.loads(line) for line in (EXP / f"results/{name}.jsonl").read_text().splitlines()]
+SETUPS, RULES, PROMPTS = ([json.loads(line) for line in (EXP / f"results/envcheck/{name}.jsonl").read_text().splitlines()]
                           for name in ("setups", "rules", "prompts"))
 STRICT = {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}
 

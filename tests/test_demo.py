@@ -17,7 +17,7 @@ class Demo(unittest.TestCase):
 
     def test_what_got_through(self):
         shown = json.loads(re.search(r"const DATA = (.*);\n", PAGE)[1])["tries"]
-        for line in (ROOT / "results/setups.jsonl").read_text().splitlines():
+        for line in (ROOT / "results/envcheck/setups.jsonl").read_text().splitlines():
             run = json.loads(line)
             if run["setup"] in shown:
                 self.assertEqual([row["through"] for row in shown[run["setup"]]],

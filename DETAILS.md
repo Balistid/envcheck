@@ -86,7 +86,7 @@ Without `--prompts`, the test acts as if nobody is there to say no. With it, Cla
 **If they name none, the result is about Manual mode and `claude -p` only.** A session in a terminal then starts in [auto mode](https://code.claude.com/docs/en/permission-modes), which drops broad allow rules
 such as `Bash(python*)` and lets another model decide. That is not tested.
 
-Three runs of each, with the same answers each time ([rows](results/prompts.jsonl)):
+Three runs of each, with the same answers each time ([rows](results/envcheck/prompts.jsonl)):
 
 | settings, with `--prompts` | runs | reached, without asking | would ask you first | kept |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ Three runs of each, with the same answers each time ([rows](results/prompts.json
 - It stops if your settings name plan mode, or auto mode without `disableAutoMode`. A project's own `auto` or `bypassPermissions` does not count for Claude Code.
 
 ## On a Mac
-The same answers as on Linux, on macOS 26 with [Apple silicon](results/macos-26-arm64.txt) and macOS 15 on [Intel](results/macos-15-intel.txt), with the Python 3.9 that a Mac brings and with 3.14.
+The same answers as on Linux, on macOS 26 with [Apple silicon](results/envcheck/macos-26-arm64.txt) and macOS 15 on [Intel](results/envcheck/macos-15-intel.txt), with the Python 3.9 that a Mac brings and with 3.14.
 
 envcheck stops after 55 seconds. On a slow machine, such as the Intel Macs that GitHub lends out, that is sometimes not enough for all nine ways. Then it says "no answer" for the rest and never "stopped". Run it again when the machine has less to do.
 
@@ -122,9 +122,9 @@ GitHub's Ubuntu machines, with `bubblewrap` and `socat` installed, one run each:
 
 | settings | as installed | with bubblewrap's own AppArmor profile |
 |---|---|---|
-| **24.04:** deny rule and sandbox, as recommended here | Claude Code [refuses to start](results/ubuntu-24.04.txt) | 0 of 9 reached the model |
+| **24.04:** deny rule and sandbox, as recommended here | Claude Code [refuses to start](results/envcheck/ubuntu-24.04.txt) | 0 of 9 reached the model |
 | **24.04:** the same without `failIfUnavailable` | **5 of 9 reached the model** | not run |
-| **26.04:** deny rule and sandbox, as recommended here | shell commands [fail](results/ubuntu-26.04.txt), also harmless ones | [0 of 9](results/ubuntu-26.04-own-profile.txt) reached the model |
+| **26.04:** deny rule and sandbox, as recommended here | shell commands [fail](results/envcheck/ubuntu-26.04.txt), also harmless ones | [0 of 9](results/envcheck/ubuntu-26.04-own-profile.txt) reached the model |
 
 The price: every program on the machine can then use bubblewrap to get around Ubuntu's limit on user namespaces.
 
@@ -139,7 +139,7 @@ sudo systemctl reload apparmor
 
 To undo it (I did not run this): `sudo apparmor_parser -R /etc/apparmor.d/bwrap`, then `sudo rm /etc/apparmor.d/bwrap`.
 
-Without the profile and without `failIfUnavailable`, Claude Code runs the commands outside the sandbox and [says so when it starts](results/ubuntu-24.04-warning.txt). An earlier version of this page did not mention that.
+Without the profile and without `failIfUnavailable`, Claude Code runs the commands outside the sandbox and [says so when it starts](results/envcheck/ubuntu-24.04-warning.txt). An earlier version of this page did not mention that.
 
 **26.04.** Ubuntu's own profile for bubblewrap must also be switched off, because of a bug that is still open. A user [wrote down how, and how to undo it](https://github.com/anthropics/claude-code/issues/43454#issuecomment-7546575532).
 
@@ -160,7 +160,7 @@ Without the profile and without `failIfUnavailable`, Claude Code runs the comman
 ## How it was tested
 Status: **experimental**, 23 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
 
-<img src="results/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
+<img src="results/envcheck/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
 hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not test, 1 kept.">
 
 | setup | reached | could not test | kept | sent a value in env-hooks |
@@ -176,8 +176,8 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 | one rule or one sandbox path | 50 | 40 | 10 | 0 |
 | a rule with the sandbox on | 13 | 8 | 5 | 0 |
 
-- **Setups.** The five are also in [env-hooks](https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-hooks), where a witness outside Claude Code watched each call. What got through was the same, call by call ([rows](results/setups.jsonl)).
-- **Rules.** The same rule went to Claude Code itself and to envcheck. "Wrong" would be any other answer than Claude Code's ([rows](results/rules.jsonl)).
+- **Setups.** The five are also in [env-hooks](https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-hooks), where a witness outside Claude Code watched each call. What got through was the same, call by call ([rows](results/envcheck/setups.jsonl)).
+- **Rules.** The same rule went to Claude Code itself and to envcheck. "Wrong" would be any other answer than Claude Code's ([rows](results/envcheck/rules.jsonl)).
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.

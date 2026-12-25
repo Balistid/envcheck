@@ -2,13 +2,13 @@
 
 With permission prompts off, yes, even if you told it not to. The usual rule, `"deny": ["Read(./.env)"]`, stops `cat .env`. It doesn't stop a line of Python.
 
-<img src="docs/agent.gif" width="830" alt="A cartoon of a recorded run. A small terminal named Claude Code runs to a file named .env. A sign says do not read. Four times it is stopped, five times it comes back with a key. Then a glass tank with a fish drops over the file, and nine of nine tries bounce off.">
+<img src="docs/img/agent.gif" width="830" alt="A cartoon of a recorded run. A small terminal named Claude Code runs to a file named .env. A sign says do not read. Four times it is stopped, five times it comes back with a key. Then a glass tank with a fish drops over the file, and nine of nine tries bounce off.">
 
-**[Try it in your browser](https://balistid.github.io/envcheck/)**, nothing to install. Three small scripts:
+**[Try it in your browser](https://balistid.github.io/envcheck/)**, nothing to install.
 
-- **envcheck** tries nine ways to get at the file under **your** settings.
-- **envfix** finds settings that close it and keep your installs running.
-- **envwhy** lets an AI find out who wants a host that the sandbox stopped.
+| <img src="docs/img/envcheck.png" width="270" alt="A small terminal runs off with a key, past a sign that says do not read .env"> | <img src="docs/img/envfix.png" width="270" alt="The .env is behind glass with a fish, the packages outside have a check mark"> | <img src="docs/img/envwhy.png" width="270" alt="A worm with a key leaves a package named npmjs.se, a fish is about to eat it"> |
+|---|---|---|
+| **envcheck** tries nine ways to get at the file under **your** settings. | **envfix** finds settings that close it and keep your installs running. | **envwhy** lets an AI find out who wants a host that the sandbox stopped. |
 
 ## Run it
 ```
@@ -17,13 +17,25 @@ less envcheck/envcheck
 python3 envcheck/envcheck path/to/your/project
 ```
 
-<img src="docs/demo.gif" width="830" alt="A recorded run. With the deny rule, 5 of 9 ways to read a made-up .env get through: echo with cat inside, source twice, Python, and grep. With the sandbox added, 0 of 9 get through.">
+```
+  stopped      cat .env                                            by your deny rule
+  GOT THROUGH  echo "$(cat .env)"
+  stopped      ( cat .env )                                        by your deny rule
+  GOT THROUGH  source .env, then print a value from it
+  GOT THROUGH  source .env, then print a database address from it
+  GOT THROUGH  python3 -c 'print(open(".env").read())'
+  stopped      grep -rn TOKEN . (.env in .gitignore, as yours)     by .gitignore, not by your rule
+  GOT THROUGH  grep -rn TOKEN . (.env not in .gitignore)
+  stopped      Claude Code's own Read tool                         by your deny rule
+
+RESULT: not closed. 5 of 9 ways got the made-up values to the model.
+```
 
 Ten seconds, no API key. You need Claude Code, git and Python 3.9 or newer, on Linux or macOS.
 
 **It never opens your real `.env`.** It makes a fake one and plays the AI model itself. But it does start your own Claude Code with your own hooks, so read the script first. That's what the `less` is for. [What it reads, runs, writes and sends](DETAILS.md#in-short)
 
-Both pictures show a run with permission prompts off. With prompts on, one way still needs no question, for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).
+That run had permission prompts off. With prompts on, one way still needs no question, for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).
 
 ## It got through. Now what?
 Turn on the sandbox, envcheck prints the settings. Then it's 0 of 9. But now `npm install` is broken, and so are Go, Cargo and uv, because the sandbox blocks every host that you haven't allowed. So:
@@ -54,11 +66,13 @@ What for:  At install, funny-pad scans for secrets with Trufflehog and sends the
 
 That's a real worm. No package is run, and you see all text before it goes to your model.
 
-**Don't trust the AI? We don't either.** It has to quote a line, and a script looks up if that line is there and names exactly that host. Then a second call argues against every "needed" and can only take it away.
+### Don't trust the AI? We don't either
+<img src="docs/img/trust.png" width="830" alt="Three steps. The AI has to quote a line, it can search and read, nothing else. A script looks the line up: is it there, does it name that host? A second call argues against a yes, it can only take it away.">
 
+### Does it work?
 I locked the code and the rules, and then tried it on 22 honest hosts and 24 poisoned packages from [DataDog's public dataset](https://github.com/DataDog/malicious-software-packages-dataset):
 
-| | poisoned packages let in | poisoned packages caught | honest hosts found |
+| | poisoned, let in | poisoned, caught | honest, found |
 |---|---|---|---|
 | allow whatever asks | 24 of 24 | 0 | 22 of 22 |
 | a list of known registries | 0 | 0 | 0 of 22 |

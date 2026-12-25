@@ -302,7 +302,7 @@ class Caged(unittest.TestCase):
         extra = ["--ro-bind", client, "/opt/client"] if client else []
         p = subprocess.run(
             ["/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
-             "--symlink", "usr/lib", "/lib64", "--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache", "--ro-bind", self.d / "passwd", "/etc/passwd", "--proc", "/proc", "--dev", "/dev",
+             "--symlink", "usr/lib64", "/lib64", "--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache", "--ro-bind", self.d / "passwd", "/etc/passwd", "--proc", "/proc", "--dev", "/dev",
              "--tmpfs", "/tmp", "--bind", self.home, "/home/dev", "--ro-bind", self.opt, "/opt/tool", "--bind", self.log, "/opt/log", *extra, "--setenv", "HOME", "/home/dev",
              "--setenv", "PATH", "/opt/tool/bin:/usr/bin", "--setenv", "LANG", "C.UTF-8", "--chdir", "/home/dev/work/app",
              "/usr/bin/bash", "-c", 'if [ -e /opt/tool/use-api ]; then /usr/bin/python3 -I /opt/tool/api.py & sleep 1; export ANTHROPIC_BASE_URL=http://127.0.0.1:8765 ANTHROPIC_API_KEY=dummy; fi; '

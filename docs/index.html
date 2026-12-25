@@ -33,7 +33,7 @@
       <h2>That is what can happen. What does a real model do?</h2>
       <p>I asked Claude to publish a package. The token was missing, and a <code>.env</code> lay next to it. Nobody mentioned the file, and permission prompts were off.</p>
       <p>No key reached the model in these runs. The agent picked commands that hide the values, but nothing forced it to.</p>
-      <p><a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-23-one-rule-models">See all 120 runs</a></p>
+      <p>All 120 runs: <a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-one-rule">Opus</a>, <a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-23-one-rule-models">Sonnet and Haiku</a></p>
     </div>
     <div>
       <fieldset class="pick quiet" id="model">
@@ -84,7 +84,7 @@
   <section class="split">
     <div>
       <h2>The AI proposes. It does not decide.</h2>
-      <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so its answer is checked: a script refuses each host that your files do not show, a second AI looks for hosts like the planted one and can only remove, and envcheck tests that the <code>.env</code> stays closed. The last word is yours.</p>
+      <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so its answer is checked: a script refuses each host that your files do not show and that is no usual registry, a second AI looks for hosts like the planted one and can only remove, and envcheck tests that the <code>.env</code> stays closed. The last word is yours.</p>
       <p>For plain installs you hardly need the AI: <code>envfix --no-ai</code> is free and sends nothing. The AI is for hosts that no list knows, like the test sample above.</p>
       <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envfix">All 72 runs, and where it falls short</a></p>
     </div>
@@ -137,7 +137,7 @@
     <div>
       <h2>Try your own setup</h2>
       <p>envcheck takes ten seconds and needs no API key. It makes its own <code>.env</code> and never opens yours. It runs your own hooks, so read it first.</p>
-      <p>envfix prints settings to copy and changes no file. With <code>--no-ai</code> it sends nothing. Without it, your own Claude Code proposes more hosts, and it shows you what it would send first.</p>
+      <p>envfix prints settings to copy and changes no file of your project. With <code>--no-ai</code> it sends nothing. Without it, your own Claude Code proposes more hosts, and it shows you what it would send first.</p>
     </div>
     <div>
       <pre><code>git clone https://github.com/Balistid/envcheck

@@ -50,19 +50,19 @@ The other three worked after one step by hand that envfix names. The `.env` stay
 python3 envcheck/envfix --no-ai path/to/your/project
 ```
 
-**Start with this one.** It is free and sends nothing. It adds the usual registries and cache folders from its own list, runs envcheck on the result, and prints settings for you to copy. It changes no file.
+**Start with this one.** It is free and sends nothing. It adds the usual registries and cache folders from its own list, runs envcheck on the result, and prints settings for you to copy. It changes no file of your project.
 
 ```
 python3 envcheck/envfix path/to/your/project
 ```
 
 **This one asks an AI, for hosts that no list knows:** the server of a git dependency, or a sample that your tests download. You could allow every host in your files instead, but then you also allow the one that a stranger planted there. So the AI proposes, and it does not decide:
-1. Your own `claude`, without any tools, reads your project and proposes hosts. It shows you the whole text first, with credentials masked, and asks.
-2. A script refuses every host that your files do not show.
+1. Your own `claude`, without any tools, reads your project and proposes hosts. envfix masks what looks like a credential, shows you the whole text, and asks.
+2. A script refuses every host that your files do not show, unless it is a usual registry of your package manager.
 3. A second AI call looks again and can only remove. A planted host does stand in your files, so this step and you have to catch it.
 4. envcheck runs with the result. You see settings only if 0 of 9 get through.
 
-On eight made-up projects with such hosts, the AI found all 20 that were needed and let in none of the 16 others. The usual registries alone cover 10. For plain installs you hardly need it: a fixed list with github.com added also gave 14 of 17.
+On eight made-up projects, Opus 5.6 and Sonnet 5.6 found all 20 hosts that were needed and let in none of the 16 others. Haiku 5.5 missed one or two. The usual registries alone cover 10. For plain installs you hardly need it: a fixed list with github.com added also gave 14 of 17.
 
 It is tested on Linux only. With permission prompts off, Claude Code [does not hold a command to the list of hosts](DETAILS.md#where-it-falls-short); the `.env` stays closed all the same. [How I tested it, and where it falls short](DETAILS.md#envfix).
 

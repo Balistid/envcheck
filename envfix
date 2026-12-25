@@ -13,7 +13,8 @@
      If the referee refused a host, the first one is asked again: three rounds at most.
   5. The script, not the AI, adds the hosts and the folders in CACHES, runs envcheck once more
      and prints the settings to copy. It does not try an install.
-  With --no-ai steps 3 and 4 fall away and nothing is sent: only known registries are added.
+  With --no-ai it asks nothing and sends nothing: steps 3 and 4 fall away, and only known
+  registries are added.
 
 Reads:  the files in MANIFESTS, the project's settings, its .gitignore, and the names in its
         folders. No link there is followed, and no .env, .npmrc, .netrc, .pypirc or lock file is

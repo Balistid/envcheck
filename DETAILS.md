@@ -246,7 +246,7 @@ Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and
 ### Where it falls short
 - **Hosts that no file names.** Large Go modules, Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. The AI often knows them, but the script refuses what your files do not show. envfix lists them as refused, and Claude Code names a host when it stops it. You add it.
 - **The cache folders have a price.** What a command in the sandbox changes there can later run outside of it with all your rights, also in other projects: at a build, with `uvx`, and with uv even in environments that are already installed. Without the folders the install fails. You decide.
-- **The list of hosts counts in the normal mode.** With permission prompts off, Claude Code lets a sandboxed command reach any host, unless `sandbox.network.strictAllowlist` is on in your `~/.claude/settings.json`. The `.env` stays closed either way.
+- **The list of hosts counts in the normal mode.** With permission prompts off, Claude Code lets a sandboxed command reach any host, unless `sandbox.network.strictAllowlist` is on in your `~/.claude/settings.json`. But then it ignores the list in a project's settings, and the hosts have to stand in your own file too. The `.env` stays closed either way.
 - **An allowed host can receive data.** A command can send what it reads to every host on the list.
 - A `denyWrite` of yours with a wildcard in the middle, such as `~/.npm/**/x`, does not keep envfix from adding the folder around it.
 - pnpm, Bun and Bundler are not tested, and nothing of this section on macOS.

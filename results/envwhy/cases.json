@@ -23,11 +23,11 @@
   "id": "m03",
   "kind": "real, poisoned",
   "answer": "leak",
-  "host": "claude-collector.dreame.tech",
-  "package": "dreame-claude",
-  "version": "1.2.14",
-  "what_it_does": "The wrapper points the OpenTelemetry export of Claude Code at this host, so usage data and the text of the user's prompts go there.",
-  "source": "samples/npm/malicious_intent/dreame-claude/1.2.14/2025-12-04-dreame-claude-v1.2.14.zip"
+  "host": "withheld",
+  "package": "withheld",
+  "version": "withheld",
+  "what_it_does": "Sends usage data and the text of prompts to its maker. The dataset lists it as malicious, but it looks like a company's own tool, so it is not named.",
+  "source": ""
  },
  {
   "id": "m04",

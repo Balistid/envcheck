@@ -57,7 +57,7 @@ class Demo(unittest.TestCase):
         shown = re.search(r"const DATA = (.*);\n", PAGE)[1]       # recorded lines, put on the page with textContent
         self.assertNotIn("</", shown)
         self.assertNotIn("innerHTML", PAGE)
-        text = PAGE.replace(shown, "") + (ROOT / "docs/page.css").read_text()
+        text = PAGE.replace(shown, "") + (ROOT / "docs/page.css").read_text() + (ROOT / "docs/stage.js").read_text()
         self.assertEqual(re.findall(r"""(?:src|href)=["']https?://[^"']+\.(?:js|css|woff2?|png|svg)|url\(["']?https?:|@import|fetch\(""", text), [])
 
 

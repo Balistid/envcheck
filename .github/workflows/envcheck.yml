@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for name in offline text demo; do
+          for name in offline text demo envwhy; do
             python3 -I -m unittest discover -s tests -p "test_$name.py"
           done
 

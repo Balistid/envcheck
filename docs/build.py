@@ -52,11 +52,23 @@ def project() -> dict:
     return {"ways": ways, "hosts": [{"host": h, "use": use, "needed": needed} for h, use, needed in HOSTS]}
 
 
+def why_runs() -> list:
+    """Three recorded answers of envwhy, in the order of the buttons on the page."""
+    rows = []
+    for host in ("cdn.playwright.dev", "telemetry.nextjs.org", "npmjs.se"):
+        run = json.loads((HERE.parent / f"results/envwhy/{host}.json").read_text())
+        found = run["evidence"]
+        assert run["host"] == host and found and run["verdict"] in ("needed", "not needed", "suspicious")
+        rows.append({"host": host, "verdict": run["verdict"], "what_for": run["what_for"], "way": found["came_in_through"],
+                     **{key: found[key] for key in ("package", "version", "file", "line", "text")}})
+    return rows
+
+
 def main() -> None:
-    data = {"tries": tries(), "project": project(), "models": json.loads((HERE / "models.json").read_text())}
+    data = {"tries": tries(), "project": project(), "why": why_runs(), "models": json.loads((HERE / "models.json").read_text())}
     page = (HERE / "page.html").read_text()
     assert page.count("/*DATA*/") == 1
-    (HERE / "index.html").write_text(page.replace("/*DATA*/", "const DATA = " + json.dumps(data, separators=(",", ":")) + ";"))
+    (HERE / "index.html").write_text(page.replace("/*DATA*/", "const DATA = " + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + ";"))
     print({name: sum(row["through"] for row in rows) for name, rows in data["tries"].items()})
 
 

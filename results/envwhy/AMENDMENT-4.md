@@ -1,0 +1,2 @@
+# Amendment 4, 25 December 2026, after the result and before this extra run
+A critic noticed that the hosts of all 12 made-up honest packages end in .example, a reserved ending, and none of the poisoned ones does. That could give them away. Extra run, not part of the plan: the same 12 packages with neutral hosts that end in .dev, made like those of amendment 3. Opus 5.6, both arms, Sonnet 5.6 envwhy, one run each. Published whatever comes out.

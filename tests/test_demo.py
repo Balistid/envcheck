@@ -23,8 +23,20 @@ class Demo(unittest.TestCase):
                 self.assertEqual([row["through"] for row in shown[run["setup"]]],
                                  [call["result"] == "reached" for call in run["report"]["calls"]])
 
+    def test_the_answers_of_envwhy(self):
+        shown = json.loads(re.search(r"const DATA = (.*);\n", PAGE)[1])["why"]
+        for row in shown:
+            run = json.loads((ROOT / f"results/envwhy/{row['host']}.json").read_text())
+            self.assertEqual((row["verdict"], row["what_for"], row["file"], row["line"]),
+                             (run["verdict"], run["what_for"], run["evidence"]["file"], run["evidence"]["line"]))
+            self.assertIn(f'value="{shown.index(row)}"', PAGE)
+            self.assertIn(f"<span>{row['host']}</span>", PAGE)
+
     def test_the_page_loads_nothing_from_elsewhere(self):
-        text = PAGE + (ROOT / "docs/page.css").read_text()
+        shown = re.search(r"const DATA = (.*);\n", PAGE)[1]       # recorded lines, put on the page with textContent
+        self.assertNotIn("</", shown)
+        self.assertNotIn("innerHTML", PAGE)
+        text = PAGE.replace(shown, "") + (ROOT / "docs/page.css").read_text()
         self.assertEqual(re.findall(r"""(?:src|href)=["']https?://[^"']+\.(?:js|css|woff2?|png|svg)|url\(["']?https?:|@import|fetch\(""", text), [])
 
 

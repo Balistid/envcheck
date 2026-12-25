@@ -132,6 +132,7 @@ LONG_WORD = re.compile(r"[\w+=-]{20,}")
 def mask(text: str, has_recipes: bool = False) -> str:
     """Take out what looks like a credential. Too much is better than too little, but the host in an
     address stays, because hosts are what we look for. Lines keep their numbers."""
+    text = re.sub(r"(?<=\S)[ \t]{60,}", " " * 60, text)      # long gaps would make the patterns slow
     text = PRIVATE_KEY.sub(lambda key: MASKED + "\n" * key.group().count("\n"), text)
     text = KNOWN_TOKEN.sub(MASKED, LOGIN.sub(f"://{MASKED}@", text))
     text = hide_lines_below(text, has_recipes)

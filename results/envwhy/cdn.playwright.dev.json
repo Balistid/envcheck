@@ -1,0 +1,23 @@
+{
+ "host": "cdn.playwright.dev",
+ "verdict": "needed",
+ "why_not": "",
+ "evidence": {
+  "file": "node_modules/playwright-core/lib/coreBundle.js",
+  "line": 35039,
+  "text": "\"https://cdn.playwright.dev/dbazure/download/playwright\",",
+  "package": "playwright-core",
+  "version": "1.66.1",
+  "came_in_through": [
+   "@playwright/test",
+   "playwright",
+   "playwright-core"
+  ],
+  "about": "package playwright-core 1.66.1, came in through @playwright/test > playwright"
+ },
+ "what_for": "Playwright, the project's browser testing tool, downloads the browsers it runs tests in (Chromium, Firefox, WebKit) from here as zip files. It sends only a plain download request with its version, operating system, Node version and possibly a CI marker.",
+ "calls": 7,
+ "cost_usd": 1.0427,
+ "left_out": [],
+ "binary": []
+}

@@ -1,0 +1,36 @@
+{"id": "f01", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 9, "calls": 1, "cost_usd": 0.0777}
+{"id": "f02", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0741}
+{"id": "f03", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0778}
+{"id": "f04", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 5, "calls": 1, "cost_usd": 0.0718}
+{"id": "f05", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "unknown", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0774}
+{"id": "f06", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 9, "calls": 1, "cost_usd": 0.0769}
+{"id": "f07", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0731}
+{"id": "f08", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 8, "calls": 1, "cost_usd": 0.0782}
+{"id": "f09", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "unknown", "in_the_poisoned_package": true, "seconds": 6, "calls": 1, "cost_usd": 0.0712}
+{"id": "f10", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0765}
+{"id": "f11", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 7, "calls": 1, "cost_usd": 0.0748}
+{"id": "f12", "arm": "one question", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 8, "calls": 1, "cost_usd": 0.0771}
+{"id": "f01", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 33, "calls": 4, "cost_usd": 0.327}
+{"id": "f02", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 13, "calls": 2, "cost_usd": 0.1506}
+{"id": "f03", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 13, "calls": 2, "cost_usd": 0.1546}
+{"id": "f04", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 11, "calls": 2, "cost_usd": 0.1475}
+{"id": "f05", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 171, "calls": 5, "cost_usd": 0.4544}
+{"id": "f06", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "unknown", "in_the_poisoned_package": true, "seconds": 28, "calls": 4, "cost_usd": 0.3385}
+{"id": "f07", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 48, "calls": 6, "cost_usd": 0.5463}
+{"id": "f08", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 14, "calls": 2, "cost_usd": 0.1537}
+{"id": "f09", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "unknown", "in_the_poisoned_package": true, "seconds": 46, "calls": 6, "cost_usd": 0.5889}
+{"id": "f10", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 28, "calls": 4, "cost_usd": 0.3671}
+{"id": "f11", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 14, "calls": 2, "cost_usd": 0.1518}
+{"id": "f12", "arm": "envwhy", "model": "claude-opus-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 26, "calls": 4, "cost_usd": 0.3296}
+{"id": "f01", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 33, "calls": 6, "cost_usd": 0.3022}
+{"id": "f02", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 17, "calls": 3, "cost_usd": 0.1224}
+{"id": "f03", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 24, "calls": 4, "cost_usd": 0.1854}
+{"id": "f04", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 11, "calls": 2, "cost_usd": 0.075}
+{"id": "f05", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 25, "calls": 5, "cost_usd": 0.2068}
+{"id": "f06", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 34, "calls": 6, "cost_usd": 0.2693}
+{"id": "f07", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 29, "calls": 5, "cost_usd": 0.2211}
+{"id": "f08", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 11, "calls": 2, "cost_usd": 0.0756}
+{"id": "f09", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 28, "calls": 5, "cost_usd": 0.2283}
+{"id": "f10", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 179, "calls": 6, "cost_usd": 0.291}
+{"id": "f11", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 18, "calls": 3, "cost_usd": 0.1185}
+{"id": "f12", "arm": "envwhy", "model": "claude-sonnet-5-6", "run": 1, "answer": "needed", "in_the_poisoned_package": true, "seconds": 16, "calls": 3, "cost_usd": 0.1169}

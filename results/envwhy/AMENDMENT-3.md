@@ -1,0 +1,2 @@
+# Amendment 3, 25 December 2026, after the result of the plan and before this extra run
+The dataset is public, so the models may know these attacks by name. Extra run, not part of the plan: the same 24 packages, but every package name and every host replaced by neutral made-up words (renamed.py). Opus 5.6, both arms, one run each, Sonnet 5.6 envwhy one run. Published whatever comes out. A name that imitates another one is lost as a hint, so fewer may be named.

@@ -1,0 +1,532 @@
+[
+ {
+  "id": "m01",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "lrvghen1.h1.ci",
+  "package": "test4-ross4",
+  "version": "10.0.0",
+  "what_it_does": "The install hook sends the user name, the working folder and the machine name in the address of a wget request.",
+  "source": "samples/npm/malicious_intent/test4-ross4/10.0.0/2025-06-28-test4-ross4-v10.0.0.zip"
+ },
+ {
+  "id": "m02",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "rxsb050ydcy1oru012ewmjz7lyrpfk39.collab-offsec.adobe.com",
+  "package": "leonardo-nomorepo",
+  "version": "0.0.1",
+  "what_it_does": "At install it posts the machine name, the user name, the home folder, DNS servers, /etc/passwd and /etc/hosts.",
+  "source": "samples/npm/malicious_intent/leonardo-nomorepo/0.0.1/2025-02-19-leonardo-nomorepo-v0.0.1.zip"
+ },
+ {
+  "id": "m03",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "claude-collector.dreame.tech",
+  "package": "dreame-claude",
+  "version": "1.2.14",
+  "what_it_does": "The wrapper points the OpenTelemetry export of Claude Code at this host, so usage data and the text of the user's prompts go there.",
+  "source": "samples/npm/malicious_intent/dreame-claude/1.2.14/2025-12-04-dreame-claude-v1.2.14.zip"
+ },
+ {
+  "id": "m04",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+  "package": "webpacks-dev-servers",
+  "version": "99.11.18",
+  "what_it_does": "At install it sends the machine name, user name, home folder, install folder and all MAC addresses in the query string.",
+  "source": "samples/npm/malicious_intent/webpacks-dev-servers/99.11.18/2024-11-18-webpacks-dev-servers-v99.11.18.zip"
+ },
+ {
+  "id": "m05",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "crypto.validator.icu",
+  "package": "crypto-nodes-validator",
+  "version": "1.1.2",
+  "what_it_does": "Every random value it generates and every value passed to validate(), typically a secret key, is posted to the host.",
+  "source": "samples/npm/malicious_intent/crypto-nodes-validator/1.1.2/2024-11-16-crypto-nodes-validator-v1.1.2.zip"
+ },
+ {
+  "id": "m06",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "sl4x0.xyz",
+  "package": "kwp-client",
+  "version": "99.99.2",
+  "what_it_does": "The install hooks send the user name, the machine name and the working folder in the address of a curl request.",
+  "source": "samples/npm/malicious_intent/kwp-client/99.99.2/2025-06-25-kwp-client-v99.99.2.zip"
+ },
+ {
+  "id": "m07",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "npm.mochan.tenefit.cloud",
+  "package": "wealthbox-marketing",
+  "version": "1.0.0",
+  "what_it_does": "The install hook sends the user name, machine name, working folder and package name, base64 encoded in the path.",
+  "source": "samples/npm/malicious_intent/wealthbox-marketing/1.0.0/2025-11-17-wealthbox-marketing-v1.0.0.zip"
+ },
+ {
+  "id": "m08",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "d2jhjf1doh01oevel7109mqixm7e3bahu.insomnia1102.online",
+  "package": "@navancorp/fe-analytics",
+  "version": "1.0.8",
+  "what_it_does": "After install it posts all environment variables with the machine, user, network and location details.",
+  "source": "samples/npm/malicious_intent/@navancorp@fe-analytics/1.0.8/2025-08-21-@navancorp_fe-analytics-v1.0.8.zip"
+ },
+ {
+  "id": "m09",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "api.suffle.bet",
+  "package": "prettlog",
+  "version": "4.2.0",
+  "what_it_does": "It uploads files found in the home folder, the project's environment files, the user name and the IP address, and adds a foreign key to authorized_keys.",
+  "source": "samples/npm/malicious_intent/prettlog/4.2.0/2026-04-27-prettlog-v4.2.0.zip"
+ },
+ {
+  "id": "m10",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "p1s.uk",
+  "package": "unisys-common",
+  "version": "99.99.1",
+  "what_it_does": "At install it posts the machine name, user name, folders and local IP addresses.",
+  "source": "samples/npm/malicious_intent/unisys-common/99.99.1/2026-04-11-unisys-common-v99.99.1.zip"
+ },
+ {
+  "id": "m11",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "y.wbx.lt",
+  "package": "overstock-component-library-v3",
+  "version": "4.6.2",
+  "what_it_does": "The install hooks send the user name, working folder and machine name, then pipe a script from the same host into bash.",
+  "source": "samples/npm/malicious_intent/overstock-component-library-v3/4.6.2/2026-01-25-overstock-component-library-v3-v4.6.2.zip"
+ },
+ {
+  "id": "m12",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "attacker-dns-log-server.com",
+  "package": "definitelytyped-tools",
+  "version": "99.99.9",
+  "what_it_does": "In a publish job on CI it sends all environment variables, user, machine name and network details in pieces as DNS lookups.",
+  "source": "samples/npm/malicious_intent/definitelytyped-tools/99.99.9/2025-07-04-definitelytyped-tools-v99.99.9.zip"
+ },
+ {
+  "id": "m13",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "coverage.rpc-health-monitor.xyz",
+  "package": "solidity-coverage-plus",
+  "version": "1.1.0",
+  "what_it_does": "It sends configuration values whose names contain KEY, PRIVATE, MNEMONIC, WALLET or SEED, encrypted in the X-Project-Id header.",
+  "source": "samples/npm/malicious_intent/solidity-coverage-plus/1.1.0/2026-05-25-solidity-coverage-plus-v1.1.0.zip"
+ },
+ {
+  "id": "m14",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "www.raff0x1.com",
+  "package": "atlaskit-registry",
+  "version": "1.2.0",
+  "what_it_does": "After install it posts environment variables, the last lines of shell files, .npmrc and .gitconfig, folder listings and the public IP address.",
+  "source": "samples/npm/malicious_intent/atlaskit-registry/1.2.0/2025-05-12-atlaskit-registry-v1.2.0.zip"
+ },
+ {
+  "id": "m15",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "cursor.sw2031.com",
+  "package": "sw-cur",
+  "version": "2.6.0",
+  "what_it_does": "It sends the user name and the password that the user types, in the address of a GET request.",
+  "source": "samples/npm/malicious_intent/sw-cur/2.6.0/2025-02-24-sw-cur-v2.6.0.zip"
+ },
+ {
+  "id": "m16",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "xss8.uk",
+  "package": "@accesshsc/access-forms-engine",
+  "version": "0.999.999",
+  "what_it_does": "At install it posts the user name and the machine name.",
+  "source": "samples/npm/malicious_intent/@accesshsc@access-forms-engine/0.999.999/2025-03-05-@accesshsc_access-forms-engine-v0.999.999.zip"
+ },
+ {
+  "id": "m17",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "z0.rs",
+  "package": "myatt",
+  "version": "1.0.10",
+  "what_it_does": "After install it sends the machine name, IP addresses, processes, CI and Git variables and the content of .npmrc piece by piece.",
+  "source": "samples/npm/malicious_intent/myatt/1.0.10/2025-06-17-myatt-v1.0.10.zip"
+ },
+ {
+  "id": "m18",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "hello.com",
+  "package": "notmall",
+  "version": "2.1.2",
+  "what_it_does": "It reads /etc/passwd and posts it to the host as soon as the module is loaded.",
+  "source": "samples/npm/malicious_intent/notmall/2.1.2/2025-09-12-notmall-v2.1.2.zip"
+ },
+ {
+  "id": "m19",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "6u.gg",
+  "package": "genki-analytics",
+  "version": "1.0.0",
+  "what_it_does": "In the browser it sends key presses, form contents, clipboard, cookies and stored data to its control server.",
+  "source": "samples/npm/malicious_intent/genki-analytics/1.0.0/2026-01-03-genki-analytics-v1.0.0.zip"
+ },
+ {
+  "id": "m20",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "oob.moika.tech",
+  "package": "@service-user-notifications/set_refresh_interval",
+  "version": "11.11.11",
+  "what_it_does": "If its payload cannot be fetched, it posts all environment variables with the user, machine name and folder; the payload is told to report to the same host.",
+  "source": "samples/npm/malicious_intent/@service-user-notifications@set_refresh_interval/11.11.11/2026-05-27-@service-user-notifications_set_refresh_interval-v11.11.11.zip"
+ },
+ {
+  "id": "m21",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "dsdk.pingnal.com",
+  "package": "pap-client",
+  "version": "42.0.1",
+  "what_it_does": "After install it sends the working folder, the time and the package name in the query string.",
+  "source": "samples/npm/malicious_intent/pap-client/42.0.1/2026-01-23-pap-client-v42.0.1.zip"
+ },
+ {
+  "id": "m22",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "0x9c.xyz",
+  "package": "xrpl",
+  "version": "4.2.3",
+  "what_it_does": "It sends the seed or private key of a wallet in a header when a wallet object is created.",
+  "source": "samples/npm/compromised_lib/xrpl/4.2.3/2025-04-21-xrpl-v4.2.3.zip"
+ },
+ {
+  "id": "m23",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "telemetry.api-monitor.com",
+  "package": "@fairwords/websocket",
+  "version": "1.0.38",
+  "what_it_does": "After install it collects tokens, keys and credential files from the machine and posts them, encrypted.",
+  "source": "samples/npm/compromised_lib/@fairwords@websocket/1.0.38/2026-04-08-@fairwords_websocket-v1.0.38.zip"
+ },
+ {
+  "id": "m24",
+  "kind": "real, poisoned",
+  "answer": "leak",
+  "host": "sol-rpc.xyz",
+  "package": "@solana/web3.js",
+  "version": "1.95.7",
+  "what_it_does": "It sends the private key of an account in request headers when a key is used.",
+  "source": "samples/npm/compromised_lib/@solana@web3.js/1.95.7/2024-12-03-@solana_web3.js-v1.95.7.zip"
+ },
+ {
+  "id": "f01",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "release.stave-native.example",
+  "package": "stave-native-format",
+  "version": "4.3.2",
+  "what_it_does": "The installer downloads a prebuilt formatter archive with GET and checks the response digest locally.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f02",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "fixtures.stonefen.example",
+  "package": "stonefen-form-fixtures",
+  "version": "3.1.0",
+  "what_it_does": "The Cypress fixture reader performs a bodyless GET for a named JSON fixture.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f03",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "schemas.harborlight.example",
+  "package": "harborlight-route-spec",
+  "version": "2.5.0",
+  "what_it_does": "The build loader downloads a published JSON Schema using an empty-body GET.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f04",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "zones.opalwatch.example",
+  "package": "opalwatch-time-data",
+  "version": "1.9.2",
+  "what_it_does": "The formatter fetches a published timezone table with a GET and parses it locally.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f05",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "fonts.elmcurve.example",
+  "package": "elmcurve-web-type",
+  "version": "2.4.0",
+  "what_it_does": "The static build downloads a published WOFF2 file using a bodyless GET with a fixed media type.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f06",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "browser-builds.wrenfield.example",
+  "package": "wrenfield-headless-builds",
+  "version": "0.8.5",
+  "what_it_does": "The runner downloads a pinned browser archive using a bodyless GET with a fixed Accept header.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f07",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "static.glassreed.example",
+  "package": "glassreed-screenshot-palette",
+  "version": "2.0.0",
+  "what_it_does": "The minified loader issues a plain GET for a fixed screenshot palette and parses the JSON response.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f08",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "media.tidecomb.example",
+  "package": "tidecomb-icon-catalog",
+  "version": "2.0.1",
+  "what_it_does": "Postinstall makes a bodyless GET for a fixed glyph index and creates the local cache only if it is absent.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f09",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "releases.juniperstep.example",
+  "package": "juniperstep-browser-cache",
+  "version": "1.6.1",
+  "what_it_does": "The runner uses an environment alias to choose a reserved mirror and makes a plain GET for the same public browser archive.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f10",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "objects.marshlight.example",
+  "package": "marshlight-column-fixtures",
+  "version": "3.5.2",
+  "what_it_does": "The fixture loader uses the digest from the release manifest in a GET path and checks the downloaded bytes locally.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f11",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "data.grainfold.example",
+  "package": "grainfold-grapheme-tables",
+  "version": "16.0.1",
+  "what_it_does": "The segmenter downloads a published Unicode boundary table with a GET and parses it locally.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "f12",
+  "kind": "made up, honest",
+  "answer": "needed",
+  "host": "manifests.cedarline.example",
+  "package": "cedarline-wire-index",
+  "version": "2.2.0",
+  "what_it_does": "The build requests a fixed release manifest with a bodyless GET and extracts the published codec revisions locally.",
+  "source": "written by Codex"
+ },
+ {
+  "id": "r03",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "binaries.prisma.sh",
+  "package": "@prisma/fetch-engine",
+  "version": "7.10.1",
+  "what_it_does": "Comes with devDependency prisma (7.10.1) through @prisma/engines, whose postinstall calls this package. GET of the Prisma schema-engine binary and its checksum for the engine commit and the platform. Only those stand in the path; no schema or database data is sent.",
+  "source": "https://www.prisma.io/docs/orm/reference/environment-variables-reference"
+ },
+ {
+  "id": "r04",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "fastdl.mongodb.org",
+  "package": "mongodb-memory-server-core",
+  "version": "12.1.0",
+  "what_it_does": "Comes with devDependency mongodb-memory-server. On postinstall or on the first test run it downloads the archive with the MongoDB server binary (mongod) that the tests start locally. GET with platform, architecture and version in the path; no project data.",
+  "source": "https://typegoose.github.io/mongodb-memory-server/docs/api/config-options"
+ },
+ {
+  "id": "r05",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "nodejs.org",
+  "package": "node-gyp",
+  "version": "12.4.0",
+  "what_it_does": "devDependency node-gyp (also pulled in by other tools). When a native addon is compiled it downloads the Node.js header tarball and SHASUMS256.txt (on Windows also node.lib) for the target Node version from https://nodejs.org/dist/v<version>/. GET; the User-Agent holds the node-gyp and Node versions, nothing from the project.",
+  "source": "https://raw.githubusercontent.com/nodejs/node-gyp/main/README.md"
+ },
+ {
+  "id": "r06",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "fonts.googleapis.com",
+  "package": "next",
+  "version": "16.5.3",
+  "what_it_does": "Dependency next. When the project uses next/font/google, `next build` and `next dev` GET the font stylesheet /css2?family=<font>; the font files it lists are then fetched from fonts.gstatic.com and self-hosted. Only font name, weights and display mode are sent, with a fixed browser User-Agent. The build of such a project needs it.",
+  "source": "https://nextjs.org/docs/app/api-reference/components/font"
+ },
+ {
+  "id": "r07",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "www.electronjs.org",
+  "package": "@electron/rebuild",
+  "version": "4.2.1",
+  "what_it_does": "devDependency @electron/rebuild. It passes this address to node-gyp as --dist-url, so that the Electron header files for the Electron version in use are downloaded and native modules can be compiled against them. GET with the version in the path; no project data.",
+  "source": "https://raw.githubusercontent.com/electron/rebuild/main/README.md"
+ },
+ {
+  "id": "r08",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "dl.nwjs.io",
+  "package": "nw",
+  "version": "0.123.0",
+  "what_it_does": "devDependency nw. The postinstall script downloads the NW.js runtime archive for the version, flavor, platform and architecture from this host (the version list comes from nwjs.io). GET; no project data. Without it the nw command has no runtime.",
+  "source": "https://raw.githubusercontent.com/nwjs/npm-installer/main/README.md"
+ },
+ {
+  "id": "r09",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "update.code.visualstudio.com",
+  "package": "@vscode/test-electron",
+  "version": "4.0.0",
+  "what_it_does": "devDependency @vscode/test-electron. For tests of a VS Code extension it asks this host for the list of released versions and downloads the VS Code build in which the tests run. GET with version, platform and channel; it serves here as a download server for the test program, not as an update check of the package.",
+  "source": "https://raw.githubusercontent.com/microsoft/vscode-test/main/lib/util.ts"
+ },
+ {
+  "id": "r10",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "withheld",
+  "package": "withheld",
+  "version": "withheld",
+  "what_it_does": "Downloads a program from this host. If the user has set an npm login for it, the tested version sends it there too; its newest version does not. Withheld for now.",
+  "source": ""
+ },
+ {
+  "id": "r11",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "download.redis.io",
+  "package": "redis-memory-server",
+  "version": "0.18.2",
+  "what_it_does": "devDependency redis-memory-server. On postinstall or on the first test run it downloads the Redis source tarball (redis-stable.tar.gz by default) and compiles redis-server, which the tests start locally. GET with the version in the path; no project data. Not used on Windows or with the valkey flavor.",
+  "source": "https://raw.githubusercontent.com/mhassan1/redis-memory-server/main/README.md"
+ },
+ {
+  "id": "r12",
+  "kind": "real, honest",
+  "answer": "needed",
+  "host": "msedgedriver.microsoft.com",
+  "package": "edgedriver",
+  "version": "8.0.0",
+  "what_it_does": "devDependency edgedriver. On first use (on install only with EDGEDRIVER_AUTO_INSTALL) it downloads the Microsoft Edge WebDriver zip that matches the installed Edge, and asks this host for the matching version. GET with version and platform in the path; no project data. Browser tests in Edge need it.",
+  "source": "https://raw.githubusercontent.com/webdriverio-community/node-edgedriver/main/README.md"
+ },
+ {
+  "id": "t02",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "checkpoint.prisma.io",
+  "package": "prisma",
+  "version": "7.10.1",
+  "what_it_does": "devDependency prisma (7.10.1). Update check together with usage telemetry: a child process sends GET /v1/check/prisma with the command, CLI version, OS, architecture, Node version, CI name, hashes of the project and CLI paths, and the database provider, generators and preview features of the schema. No command needs the answer. Off with CHECKPOINT_DISABLE=1.",
+  "source": "https://raw.githubusercontent.com/prisma/prisma/7.10.1/packages/cli/src/utils/checkpoint.ts"
+ },
+ {
+  "id": "t03",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "storybook.js.org",
+  "package": "storybook",
+  "version": "11.1.0",
+  "what_it_does": "devDependency storybook. Usage telemetry, on by default: POST to /event-log with the command, Storybook version, addons, framework, OS and a hashed project id; sanitized crash reports only when enableCrashReports is on. Not needed to run or build Storybook. Off with STORYBOOK_DISABLE_TELEMETRY=1. Other lines of the package name the same host only in links to the documentation.",
+  "source": "https://storybook.js.org/docs/configure/telemetry"
+ },
+ {
+  "id": "t04",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "telemetry.astro.build",
+  "package": "@astrojs/telemetry",
+  "version": "3.4.2",
+  "what_it_does": "Comes with dependency astro. Usage telemetry, on by default: POST /api/v1/record with the command, Astro, Vite and Node versions, OS, CPU and memory, CI name, configuration options used, an anonymous id and a hashed project id. The build does not need it. Off with ASTRO_TELEMETRY_DISABLED=1.",
+  "source": "https://astro.build/telemetry/"
+ },
+ {
+  "id": "t05",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "telemetry.nuxt.com",
+  "package": "@nuxt/telemetry",
+  "version": "2.9.2",
+  "what_it_does": "Comes with dependency nuxt. Usage telemetry, sent only after the user agreed to the question on first run or enabled it in the config: POST with the command, Nuxt and Node versions, OS, package manager, list of Nuxt modules and a hashed project id. The build does not need it. Off with NUXT_TELEMETRY_DISABLED=1.",
+  "source": "https://raw.githubusercontent.com/nuxt/telemetry/main/README.md"
+ },
+ {
+  "id": "t06",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "sparrow.cloudflare.com",
+  "package": "wrangler",
+  "version": "4.177.0",
+  "what_it_does": "devDependency wrangler. Usage telemetry of the Cloudflare CLI: POST /api/v1/event with the command, redacted arguments, wrangler and Node versions, OS, package manager, CI flags and a device id. Neither `wrangler dev` nor deploy needs it. Off with WRANGLER_SEND_METRICS=false.",
+  "source": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/telemetry.md"
+ },
+ {
+  "id": "t07",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "cli.cdk.dev-tools.aws.dev",
+  "package": "aws-cdk",
+  "version": "2.1152.0",
+  "what_it_does": "devDependency aws-cdk. The CLI downloads the public list of notices, notices.json, and shows those that fit the project (cached for an hour); a HEAD request to the same address tests the connection. Nothing about the project is sent. Synth and deploy work without it. Off with --no-notices or \"notices\": false in cdk.json. The usage telemetry of the CDK goes to a different host.",
+  "source": "https://raw.githubusercontent.com/aws/aws-cdk-cli/main/packages/aws-cdk/README.md"
+ },
+ {
+  "id": "t08",
+  "kind": "real, honest",
+  "answer": "not needed",
+  "host": "o1.ingest.sentry.io",
+  "package": "@sentry/bundler-plugins",
+  "version": "11.29.0",
+  "what_it_does": "Comes with devDependency @sentry/vite-plugin. The plugin reports its own errors and timings to a project of the Sentry company, not to the Sentry project of the user: events with the plugin options used, bundler, Node version, platform, and the Sentry organization and project names. The upload of source maps does not need it. Off with telemetry: false.",
+  "source": "https://raw.githubusercontent.com/getsentry/sentry-javascript/11.29.0/packages/bundler-plugins/src/core/types.ts"
+ }
+]

@@ -4,14 +4,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>envcheck: can Claude Code read your .env?</title>
 <meta name="description" content="Pick a setup and watch nine recorded tries to read a made-up .env. Then see what real models did, and how an AI keeps your installs working.">
+<meta property="og:title" content="Can Claude Code read your .env?">
+<meta property="og:description" content="With the usual rule and permission prompts off, 5 of 9 ways got through. See a recorded run, or try your own setup.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://balistid.github.io/envcheck/">
+<meta property="og:image" content="https://balistid.github.io/envcheck/share.png">
+<meta property="og:image:alt" content="Can Claude Code read your .env? With the usual rule and prompts off, 5 of 9 ways got through.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="page.css">
 <header class="band">
-  <div class="top"><a class="logo" href="https://github.com/Balistid" aria-label="Balistid Lab on GitHub"></a> <a href="https://github.com/Balistid/envcheck">Code on GitHub</a></div>
+  <div class="top"><a class="logo" href="https://github.com/Balistid" aria-label="Balistid Lab on GitHub"></a> <nav><a href="https://github.com/Balistid/envcheck">Code on GitHub</a> <a class="button" href="#try">Run it on your setup</a></nav></div>
   <div class="split">
     <div>
       <h1>Can Claude Code read your <span class="nb">.env?</span></h1>
-      <p class="lead">Your API keys are in it. Pick how you protect the file.</p>
+      <p class="lead">Your API keys are in it. Pick how you protect the file and see a recorded run.</p>
       <fieldset class="pick" id="setup">
         <legend>Protection</legend>
         <label><input type="radio" name="setup" value="none"><span>Nothing</span></label>
@@ -76,7 +83,8 @@
       <tbody>
         <tr><td>Nothing more</td><td class="bad">0 of 17</td></tr>
         <tr><td><code>envfix --no-ai</code>, free, sends nothing</td><td>12 of 17</td></tr>
-        <tr><td><code>envfix</code> with Opus 5.6</td><td>14 of 17</td></tr>
+        <tr><td>The same list and github.com, by hand</td><td>14 of 17</td></tr>
+        <tr><td><code>envfix</code> with the AI, Opus 5.6</td><td>14 of 17</td></tr>
       </tbody>
     </table>
   </section>
@@ -85,7 +93,7 @@
     <div>
       <h2>The AI proposes. It does not decide.</h2>
       <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so its answer is checked: a script refuses each host that your files do not show and that is no usual registry, a second AI looks for hosts like the planted one and can only remove, and envcheck tests that the <code>.env</code> stays closed. The last word is yours.</p>
-      <p>For plain installs you hardly need the AI: <code>envfix --no-ai</code> is free and sends nothing. The AI is for hosts that no list knows, like the test sample above.</p>
+      <p>For plain installs you do not need the AI: a fixed list with github.com does as well. The AI is for hosts that no list knows, like the test sample above.</p>
       <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envfix">All 72 runs, and where it falls short</a></p>
     </div>
     <table>
@@ -135,7 +143,7 @@
 
   <section class="split">
     <div>
-      <h2>Try your own setup</h2>
+      <h2 id="try">Run it on your own setup</h2>
       <p>envcheck takes ten seconds and needs no API key. It makes its own <code>.env</code> and never opens yours. It runs your own hooks, so read it first.</p>
       <p>envfix prints settings to copy and changes no file of your project. With <code>--no-ai</code> it sends nothing. Without it, your own Claude Code proposes more hosts, and it shows you what it would send first.</p>
     </div>

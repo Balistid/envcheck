@@ -196,9 +196,10 @@ def one_line(text: Any, length: int = 200) -> str:
 
 
 def read_plain_file(project: Path, name: str) -> Optional[str]:
-    """Read a file of the project, or give None. No link is followed: it could lead to a .env."""
+    """Read a file of the project, or give None. No link is followed: it could lead to a .env. A
+    hard link cannot be told from the file itself, so a file with a second name is not read."""
     path = project / name
-    if path.resolve() != path or not path.is_file():
+    if path.resolve() != path or not path.is_file() or path.stat().st_nlink > 1:
         return None
     return path.read_text(encoding="utf-8", errors="replace")
 
@@ -246,7 +247,7 @@ def collect_facts(project: Path, settings: dict) -> Facts:
         fits, is_plain = size <= min(BYTES_PER_FILE, room), clean(name) == name and "@" not in name
         text = read_plain_file(project, name) if fits and is_plain else None
         if text is None:
-            not_read.append(f"{one_line(name)}: {'no plain file or name' if fits else 'too big'}")
+            not_read.append(f"{one_line(name)}: {'a link, or no plain file or name' if fits else 'too big'}")
         else:
             files[name] = mask(clean(text), name in ("Makefile", "justfile"))
             room -= size

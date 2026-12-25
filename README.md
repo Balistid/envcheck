@@ -35,12 +35,13 @@ It works out settings that keep the `.env` closed **and** let your installs run.
 |---|---|
 | nothing more | **0** of 17 |
 | `envfix --no-ai` | **12** of 17 |
-| `envfix` | **14** of 17 |
+| the same list and github.com, by hand | **14** of 17 |
+| `envfix` with the AI | **14** of 17 |
 
 The last three needed one step by hand, and envfix tells you which. To be fair, the first try gave 11 and showed two bugs in envfix. The 14 are after the fixes, on the same projects. [All of them by name](DETAILS.md#on-real-projects)
 
 ### And the AI?
-You often don't need it. `--no-ai` is free, sends nothing and only uses a list of known registries.
+For plain installs you don't need it, the table says so. `--no-ai` is free, sends nothing and only uses a list of known registries. github.com is not on that list, because anybody can have a place there. The AI opened it for 10 of the 17 projects and left it closed for 7.
 
 But some projects download from places that are on no list, like a git server or a sample for the tests. You could allow every host in your files. Then you'd also allow the one that somebody planted there. So plain `envfix` asks your own `claude` which hosts the project really needs, and doesn't trust the answer:
 

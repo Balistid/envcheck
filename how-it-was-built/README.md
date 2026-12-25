@@ -43,6 +43,6 @@ A lead agent gave out the work and chose what to fix and what only to say openly
 The human, Jvc0n, set the direction. No agent may ever open a real `.env`. And when the output read as if it were written for a critic, he sent it back to be written for the person who runs it.
 
 ## What the agents got wrong
-- They wrote that no similar tool existed. [agent-secrets](https://github.com/fullstack-school/agent-secrets) did.
+- They wrote that no similar tool existed. [agent-secrets](https://github.com/fullstack-school/agent-secrets) did, and a link to its article was already in our own notes.
 - Rewriting the page, they lost the warning about MCP servers. Codex noticed.
 - All Claude agents here are the same kind of model and can share a blind spot. That is why Codex was asked.

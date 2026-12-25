@@ -1,6 +1,6 @@
 # How several AI agents built envcheck, envfix and envwhy
 
-envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word. Only paths of the machine are shortened, and a last line for another project is left out. In report 8 the judge's guess at the chance of a prize is left out too, with the question for it.
+envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word. Only paths of the machine are shortened, and a last line for another project is left out. In report 10 a hint at a tool that is not named yet is cut, and the place is marked. In report 8 the judge's guess at the chance of a prize is left out too, with the question for it.
 
 **Ten of the nineteen attack rounds ended with "NO-GO", do not publish.** The check of the measurement at the end is not counted here.
 

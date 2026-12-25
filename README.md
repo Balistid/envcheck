@@ -17,7 +17,7 @@ less envcheck/envcheck
 python3 envcheck/envcheck path/to/your/project
 ```
 
-Takes about ten seconds and needs no API key. Linux or macOS, Python 3.9 or newer.
+Takes about ten seconds and needs no API key. It needs Claude Code, git and Python 3.9 or newer, on Linux or macOS.
 
 **It never opens your real `.env`.** It makes a fake one in a throwaway folder and plays the AI model itself. But it does start your own Claude Code with your own hooks, so have a look at the script first. That's what the `less` is for. [What it reads, runs, writes and sends](DETAILS.md#in-short)
 
@@ -26,7 +26,7 @@ Takes about ten seconds and needs no API key. Linux or macOS, Python 3.9 or newe
 ## OK, it got through. Now what?
 Turn on the sandbox. envcheck prints the settings, and then it's 0 of 9.
 
-Except that now `npm install` is broken. So is Go, Cargo and uv. The sandbox blocks every host that you haven't allowed, and it won't let them write to their caches either. At that point I'd be tempted to switch it off again. So there is envfix:
+Except that now `npm install` is broken. So is Go, Cargo and uv. With prompts on, the sandbox blocks every host that you haven't allowed, and it won't let them write to their caches either. At that point I'd be tempted to switch it off again. So there is envfix:
 
 ```
 python3 envcheck/envfix path/to/your/project
@@ -64,21 +64,22 @@ I locked the code and the rules, and then tried it on 22 honest hosts and 24 rea
 |---|---|---|---|
 | allow whatever asks | 24 of 24 | 0 | 22 of 22 |
 | a list of known registries | 0 | 0 | 0 of 22 |
+| one plain question to Opus 5.6 | 0 | 24 of 24 | 20 of 22 |
 | `envwhy` with Opus 5.6 | **0** | **24 of 24** | **20 of 22** |
 | `envwhy` with Sonnet 5.6 | **0** | **23 of 24** | **21 of 22** |
 
 No honest host was called suspicious. The one that Sonnet missed it did call suspicious too, but without a line. With Opus a poisoned package takes about 7 seconds and $0.08 of your plan, an honest host about half a minute and $0.45. Sonnet costs half.
 
-Two things I didn't expect. **One plain question to Opus scored the same** for a third of the cost. It got the first lines of code and the same checks by the script. The first lines were enough here, and the extra rounds didn't raise the score.
+Two things I didn't expect. **One plain question to Opus scored the same** for a third of the cost. It got the first lines of code and the same checks by the script, and that was enough here. My own rule said not to publish envwhy in that case. I did anyway, for the next point.
 
-What they did find: one of the two honest hosts that Opus "missed" was no miss. Our own answer was wrong. If you had set an npm login for it, that version of a well-known tool also sent it to a server that it only downloads from. envwhy said so in all four runs, the plain question in none.
+One of the two honest hosts that Opus "missed" was no miss. My own answer was wrong. That version of a well-known tool sends your npm login, if you set one, to a plain download server. envwhy said so in all four runs, the plain question in none.
 
 It finds a reason, it can't prove that a package is harmless. The set leaves out attacks that hide their host or use a shared service like a webhook, and those are common. [Everything I measured](DETAILS.md#envwhy)
 
 ## How it was built
 By AI agents that tried to prove each other wrong. Some wrote the code, others attacked it, and **ten of nineteen attack rounds ended with "do not publish"**.
 
-The best catch: a stranger's `package.json` could make envfix send your AWS key to the model, and nothing on the screen showed it. All 44 tests were green. [Read their reports](how-it-was-built/), they are in the repo word for word.
+The best catch: a stranger's `package.json` could make envfix send your AWS key to the model, and nothing on the screen showed it. All 44 tests were green. [Read their reports](how-it-was-built/), they are in the repo.
 
 ## What it won't tell you
 - Nine ways are a smoke test. There are more.

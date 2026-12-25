@@ -6,9 +6,18 @@ With permission prompts off, yes, even if you told it not to. The usual rule, `"
 
 **[Try it in your browser](https://balistid.github.io/envcheck/)**, nothing to install.
 
-| <img src="docs/img/envcheck.png" width="270" alt="A small terminal runs off with a key, past a sign that says do not read .env"> | <img src="docs/img/envfix.png" width="270" alt="The .env is behind glass with a fish, the packages outside have a check mark"> | <img src="docs/img/envwhy.png" width="270" alt="A worm with a key leaves a package named npmjs.se, a fish is about to eat it"> |
-|---|---|---|
-| **envcheck** tries nine ways to get at the file under **your** settings. | **envfix** finds settings that close it and keep your installs running. | **envwhy** lets an AI find out who wants a host that the sandbox stopped. |
+<table>
+<tr>
+<td width="33%"><img src="docs/img/envcheck.png" width="100%" alt="A small terminal runs off with a key, past a sign that says do not read .env"></td>
+<td width="33%"><img src="docs/img/envfix.png" width="100%" alt="The .env is behind glass with a fish, the packages outside have a check mark"></td>
+<td width="33%"><img src="docs/img/envwhy.png" width="100%" alt="A worm with a key leaves a package named npmjs.se, a fish is about to eat it"></td>
+</tr>
+<tr>
+<td valign="top"><b>envcheck</b> tries nine ways to get at the file under <b>your</b> settings.</td>
+<td valign="top"><b>envfix</b> finds settings that close it and keep your installs running.</td>
+<td valign="top"><b>envwhy</b> lets an AI find out who wants a host that the sandbox stopped.</td>
+</tr>
+</table>
 
 ## Run it
 ```
@@ -44,7 +53,7 @@ Turn on the sandbox, envcheck prints the settings. Then it's 0 of 9. But now `np
 python3 envcheck/envfix path/to/your/project
 ```
 
-It asks your own `claude` which hosts the project needs, shows you the text before it sends anything, checks the answer and prints settings to copy. Of 17 much-starred projects on GitHub, **none** installed with the sandbox alone and **14** did with envfix (11 on the first try, before two fixes). A fixed list with github.com gets to 14 too, and `--no-ai` is free. [All projects by name](DETAILS.md#on-real-projects)
+It asks your own `claude` which hosts the project needs, shows you the text before it sends anything, checks the answer and prints settings to copy. Of 17 much-starred projects on GitHub, **none** installed with the sandbox alone and **14** did with envfix (11 on the first try, before two fixes). A fixed list with github.com gets to 14 too. `--no-ai` is free and gets to 12. [All projects by name](DETAILS.md#on-real-projects)
 
 ## Then it stops a host that you've never heard of
 Is it a download, or a poisoned package that sends your keys away? The answer is somewhere in `node_modules`, and that's a job for an AI:
@@ -82,7 +91,7 @@ I locked the code and the rules, and then tried it on 22 honest hosts and 24 poi
 
 envwhy gives you the package and the checked line. It also caught what I had missed: one of the two "honest" hosts that it refused belongs to a well-known tool that, in that version, sends your npm login, if you set one, to a plain download server. All four runs said so.
 
-To be fair, **one plain question to Opus scored the same**, for a third of the cost, and only missed that login. My own rule said not to publish envwhy after a tie. I did anyway, because of that find.
+To be fair, **one plain question to Opus scored the same**, for a third of the cost. But it missed that login. My own rule said not to publish envwhy after a tie. I did anyway, because of that find.
 
 It finds a reason, it can't prove that a package is harmless. Attacks that hide their host are not in this test. [Everything I measured](DETAILS.md#envwhy)
 
@@ -94,4 +103,6 @@ By AI agents that tried to prove each other wrong. **Ten of nineteen attack roun
 - envfix and envwhy are tested on Linux only, and envwhy only knows npm packages. With prompts off, Claude Code [doesn't stick to the list of hosts](DETAILS.md#where-it-falls-short), but the `.env` stays closed.
 - An older tool, [agent-secrets](DETAILS.md#a-similar-tool), compares guards and checks a settings file that you name. envcheck tests your whole setup as it is.
 
-[All limits and measurements](DETAILS.md). Apache-2.0, from [Balistid Lab](https://github.com/Balistid/balistid-lab).
+**In this repository:** [DETAILS.md](DETAILS.md) has all limits and measurements, [results](results/) the data, [how-it-was-built](how-it-was-built/) the reports of the agents, [tests](tests/) the tests, [docs](docs/) the web page.
+
+Apache-2.0, from [Balistid Lab](https://github.com/Balistid/balistid-lab).

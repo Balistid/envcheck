@@ -17,7 +17,7 @@ Answer:
 4. Does anything published contain a personal path, a name, a key, a signed address, or text of a model that should not be there? Search the four new files and the diff.
 5. Do the scripts put a user's own files at risk: real_projects.py creates and deletes a folder in ~/.cache.
 
-Never run envfix, envcheck or real_projects.py with the real home; only in bubblewrap with a made-up home as tests/ do. Never open a real .env, ~/.lab/secrets, ~/.claude or credentials. Change nothing in the repository; temporary files under 100 MB in <temporary>/. Do not run the whole test suite, it passed; run only what a finding needs. Report findings by severity with evidence and the smallest fix, then GO, GO-WITH-FIXES or NO-GO, at most 350 words.
+Never run envfix, envcheck or real_projects.py with the real home; only in bubblewrap with a made-up home as tests/ do. Never open a real .env, <secrets>, ~/.claude or credentials. Change nothing in the repository; temporary files under 100 MB in <temporary>/. Do not run the whole test suite, it passed; run only what a finding needs. Report findings by severity with evidence and the smallest fix, then GO, GO-WITH-FIXES or NO-GO, at most 350 words.
 
 ## Its report, 10:20
 
@@ -54,7 +54,7 @@ Work in this order and do not go back to polish: first the stills and the text a
 
 Then give: points 1 to 10 for each criterion with one sentence why; what a stronger rival in this track would have that this one has not; the five changes with the largest effect on the score that can be made in a few hours, ordered, each concrete (which sentence, which still, which part of the page) and what to delete; and anything that reads as if a machine wrote it or as if it hides something. Be hard: praise is of no use here.
 
-Change nothing in these folders. Do not open any .env, ~/.lab/secrets, ~/.claude or credentials. Do not search the web for the authors. At most 450 words.
+Change nothing in these folders. Do not open any .env, <secrets>, ~/.claude or credentials. Do not search the web for the authors. At most 450 words.
 
 ## Its report, 10:18
 

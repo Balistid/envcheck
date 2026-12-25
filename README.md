@@ -96,7 +96,11 @@ To be fair, **one plain question to Opus scored the same**, for a third of the c
 It finds a reason, it can't prove that a package is harmless. Attacks that hide their host are not in this test. [Everything I measured](DETAILS.md#envwhy)
 
 ## How it was built
-By AI agents that tried to prove each other wrong. **Ten of nineteen attack rounds ended with "do not publish".** The best catch: a stranger's `package.json` could make envfix send your AWS key to the model, and all 44 tests were green. [Read their reports](how-it-was-built/)
+By several AI agents that tried to prove each other wrong.
+
+<img src="docs/img/team.png" width="830" alt="Builders write the code and the fixes. Attackers did not write it and try to break it. In 10 of 19 rounds they sent it back with: do not publish. Readers never saw it and say what is unclear. Codex and critics count the numbers again.">
+
+The best catch: a stranger's `package.json` could make envfix send your AWS key to the model, and all 44 tests were green. [Read their reports](how-it-was-built/)
 
 ## What it won't tell you
 - Nine ways are a smoke test, there are more. MCP servers, auto mode and keys in your shell are not covered.

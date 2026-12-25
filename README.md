@@ -46,6 +46,6 @@ One AI agent wrote it. Others attacked it, and **seven of nine rounds ended with
 ## What it does not tell you
 - Nine ways are a smoke test, not a proof. Other ways exist.
 - MCP servers, auto mode and keys that are already exported in your shell are not covered.
-- [agent-secrets](https://github.com/fullstack-school/agent-secrets) was there first and tries more ways, with settings you name. envcheck tests your own setup as a whole. [Compared](DETAILS.md#a-similar-tool)
+- An earlier tool for sample settings: [agent-secrets](DETAILS.md#a-similar-tool). envcheck tests your own.
 
 Everything measured, all limits and how it was tested: [DETAILS.md](DETAILS.md). Apache-2.0. From [Balistid Lab](https://github.com/Balistid/balistid-lab).

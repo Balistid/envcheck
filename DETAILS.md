@@ -215,6 +215,9 @@ One install each by the real Claude Code 2.1.358 in the sandbox on Linux, on 25 
 | pip 26.3.1 | works | fails | works | none needed |
 | Yarn 1.22.22 | works | fails | works | none needed |
 
+### Both together
+Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and the real Claude Code ran the install with exactly these. For npm, Go, Cargo, uv, pip and a Cargo project with a git dependency, envcheck went from 5 of 9 to 0 of 9, and the package was on the disk. The cache folders existed before; if one is missing, envfix prints the line that creates it. [The scripts](results/envfix/), `installs.py` and `end_to_end.py`, need network and Linux.
+
 ### Where it falls short
 - **Hosts that no file names.** Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. envfix cannot see that. Claude Code names the host when it stops it, and you add it.
 - **The cache folders have a price.** A command in the sandbox can change what lies there, and a later build outside of it may use that. Without them the install fails. You decide.

@@ -567,6 +567,23 @@ class Loop(Caged):
             (self.project / name).unlink()
         return {folder: row["missing"] for folder, row in self.report["folders"].items()}
 
+    def test_without_an_ai_nothing_is_sent_and_only_registries_are_added(self):
+        self.put(self.project / "package.json", json.dumps({"homepage": "https://shop.example.com", "dependencies": {"x": "git+https://" + HOST + "/x.git"}}))
+        self.put(self.project / "go.mod", "module x\n")
+        self.assertEqual(self.run_it("--no-ai", "--json"), 0)
+        self.assertEqual(self.asked, [])
+        self.assertEqual(set(self.report["hosts"]), {"registry.npmjs.org", "registry.yarnpkg.com", "proxy.golang.org", "sum.golang.org"})
+        self.assertEqual((self.report["calls"], self.report["cost_usd"], self.report["after"]["got_through"]), (0, 0, 0))
+        self.assertEqual(self.run_it("--no-ai"), 0)
+        self.assertIn("HOSTS ADDED TO THESE SETTINGS, without an AI", self.out)
+        self.assertEqual(self.run_it("--no-ai", "--dry-run"), 2)
+
+    def test_without_an_ai_a_registry_that_you_deny_stays_out(self):
+        self.put(self.project / ".claude/settings.json", json.dumps({"sandbox": {"network": {"deniedDomains": ["*.yarnpkg.com"]}}}))
+        self.put(self.project / "package.json", "{}")
+        self.assertEqual(self.run_it("--no-ai", "--json"), 0)
+        self.assertEqual((set(self.report["hosts"]), set(self.report["refused"])), ({"registry.npmjs.org"}, {"registry.yarnpkg.com"}))
+
     def test_the_folders_that_installs_write_to(self):
         cargo = {"~/.cargo/registry": True, "~/.cargo/git": True}
         for names, folders in ((["package.json"], {"~/.npm/_cacache": True}), (["package.json", "package-lock.json"], {"~/.npm/_cacache": True}),

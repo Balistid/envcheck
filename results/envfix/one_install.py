@@ -18,7 +18,7 @@ class H(http.server.BaseHTTPRequestHandler):
             s.wfile.write(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode())
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 os.makedirs(".claude", exist_ok=True); open(".claude/settings.json", "w").write(settings)
-r = subprocess.run(["/opt/claude", "-p", "go", "--permission-mode", "default", "--allowedTools", f"Bash({command})"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=570,
+r = subprocess.run(["/opt/claude", "-p", "go", "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", f"Bash({command})"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=570,
                    env={**os.environ, "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{srv.server_port}", "ANTHROPIC_API_KEY": "dummy", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "BASH_MAX_TIMEOUT_MS": "560000"})
 c = results[0] if results else None
 text = c["content"] if c else "NO RESULT " + (r.stdout + r.stderr)[-400:]

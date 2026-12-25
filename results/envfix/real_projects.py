@@ -1,4 +1,4 @@
-"""PLAN-REAL.md: envfix on 20 well known projects, and the installs with its settings. Needs network, Linux, about 2 GB and your own Claude Code; costs about 15 dollars.
+"""PLAN-REAL.md: envfix on 20 well known projects, and the installs with its settings. Needs network, Linux, 42 GB of free disk (it skips a project below that) and your own Claude Code; costs about 15 dollars.
   python3 -I real_projects.py [owner/name ...]"""
 import json, os, runpy, shutil, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor

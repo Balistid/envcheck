@@ -17,3 +17,9 @@ Same 20 projects and commits, same command, same count over the 17 whose control
 Guess: 14 of 17. Left: ollama and caveman (storage.googleapis.com) and TheAlgorithms/Python (uv loads a Python).
 Extra, not counted: the same install for these three after what envfix tells the person to do: that host added by hand, or `uv python install` before, outside of the sandbox.
 Published: both rounds, with every project by name.
+
+# Third run: the same 17 projects without any AI. Written before it, after a reader asked for it
+A: the registries that envfix knows for the manifest files in the top folder, and its cache folders. No other host.
+B: the same and github.com.
+Same command, commits and count. Settings are built by envfix's own functions, only the hosts are fixed.
+Guess: A 9 of 17, B 14 of 17, the same as envfix. If B is as good, the texts say so: on installs alone the AI found nothing that a fixed list with github.com does not have. What it adds is then only that it opens fewer hosts, and hosts beyond installs, which this test does not measure.

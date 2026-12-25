@@ -3,7 +3,7 @@
 # the hosts of a command (docs of 22 Dec 2026). This script looks for them in the project before.
 """Keep Claude Code off your .env and let common installs work: an AI proposes, code decides.
 
-    envfix [project] [--dry-run] [--yes] [--model MODEL] [--json]
+    envfix [project] [--dry-run] [--yes] [--no-ai] [--model MODEL] [--json]
 
   1. It runs envcheck, which stands beside this file, on your settings, and then once more with a
      deny rule and the sandbox added. If a way to the .env stays open, it stops and says why.
@@ -13,6 +13,7 @@
      If the referee refused a host, the first one is asked again: three rounds at most.
   5. The script, not the AI, adds the hosts and the folders in CACHES, runs envcheck once more
      and prints the settings to copy. It does not try an install.
+  With --no-ai steps 3 and 4 fall away and nothing is sent: only known registries are added.
 
 Reads:  the files in MANIFESTS, the project's settings, its .gitignore, and the names in its
         folders. No link there is followed, and no .env, .npmrc, .netrc, .pypirc or lock file is
@@ -348,7 +349,8 @@ def is_named(host: str, entries: list) -> bool:
 def cache_folders(project: Path, settings: dict) -> tuple:
     """The folders of CACHES that the names of the project's files ask for, and the denied ones."""
     names, folders, left_out = {path.name for path in project.iterdir()}, {}, {}
-    used = {"package.json": not names & NOT_NPM or bool(names & NPM_LOCKS), "pyproject.toml": "uv.lock" in names}
+    used = {"package.json": not names & NOT_NPM or bool(names & NPM_LOCKS),
+            "pyproject.toml": "uv.lock" in names}
     for manifest in sorted(name for name in names & CACHES.keys() if used.get(name, True)):
         for folder in CACHES[manifest]:
             path, denied = Path(folder).expanduser(), who_denies(folder, project, settings)
@@ -624,6 +626,16 @@ def judge(answer: dict, facts: Facts, settings: dict) -> tuple:
     return passed, refused
 
 
+def add_registries(facts: Facts, settings: dict) -> dict:
+    """--no-ai: the registries of the manifests that are there, past the same referee."""
+    proposals = [{"host": host, "file": name, "line": 0, "why": "It is on envfix's own list."}
+                 for manifest, hosts in REGISTRIES.items()
+                 for name in fnmatch.filter(facts.files, manifest)[:1] for host in hosts]
+    passed, refused = judge({"proposals": proposals}, facts, settings)
+    return {"hosts": passed, "in_doubt": {}, "refused": refused, "notes_of_the_ai": [],
+            "problem": ""}
+
+
 def review(claude: Claude, facts: Facts, new: dict) -> dict:
     """Give the hosts that stay out, with the reason. Only a clear yes lets one in. The reviewer
     does not see the first one's reasons."""
@@ -671,7 +683,8 @@ def get_consent(facts: Facts, arguments: argparse.Namespace, say: Any) -> None:
     say("Credentials are masked where a pattern finds them. Look for others before you say yes.\n"
         "Later calls add the hosts that came up and why they were refused, or send this to the\n"
         f"reviewer:\n\n{REVIEW}\n\nUp to {2 * ROUNDS} calls. Claude Code stops each one after "
-        f"${DOLLARS_PER_CALL}, but only between two requests.")
+        f"${DOLLARS_PER_CALL}, but only between two requests. With --no-ai nothing is sent and\n"
+        "nothing is paid, but only the usual registries are added.")
     if arguments.dry_run:
         raise Stop(3, "this was a dry run, nothing was sent")
     if arguments.yes:
@@ -693,7 +706,8 @@ def print_report(report: dict, say: Any) -> None:
         say("Not checked: text that hooks add: " + one_line(", ".join(after["text_from_hooks_on"])))
     say(f"\nPut these two parts into {SETTINGS_FILE}, in place of the ones there. They contain "
         f"yours.\nKeep the rest of the file.\n\n{json.dumps(report['settings'], indent=2)}")
-    for key, title in (("hosts", "HOSTS ADDED TO THESE SETTINGS, with the AI's reason"),
+    reason = "with the AI's reason" if report["calls"] else "without an AI"
+    for key, title in (("hosts", f"HOSTS ADDED TO THESE SETTINGS, {reason}"),
                        ("folders", FOLDERS_ADDED),
                        ("folders_left_out", "FOLDERS LEFT OUT, because your settings deny them"),
                        ("in_doubt", "IN DOUBT, not in the settings, with the reviewer's reason"),
@@ -736,8 +750,11 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
     folders, left_out = cache_folders(project, settings)
     new = build_settings(settings[SETTINGS_FILE], facts.env_files, [], folders)
     after = test_settings(project, new, settings)
-    get_consent(facts, arguments, say)
-    done = run_rounds(facts, settings, claude)
+    if arguments.no_ai:
+        done = add_registries(facts, settings)
+    else:
+        get_consent(facts, arguments, say)
+        done = run_rounds(facts, settings, claude)
     if done["hosts"]:
         new = build_settings(settings[SETTINGS_FILE], facts.env_files, list(done["hosts"]), folders)
         after = test_settings(project, new, settings)
@@ -756,9 +773,13 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="show what would be sent, and stop")
     parser.add_argument("--yes", action="store_true",
                         help="send it without asking; nobody looks for secrets in the text then")
+    parser.add_argument("--no-ai", action="store_true",
+                        help="send nothing, add only the usual registries")
     parser.add_argument("--model", help="the model for Claude Code")
     parser.add_argument("--json", action="store_true", help="the result as JSON")
     arguments = parser.parse_args()
+    if arguments.no_ai and arguments.dry_run:
+        parser.error("--no-ai sends nothing, so there is nothing for --dry-run to show")
 
     def say(text: str) -> None:     # the only way to the screen
         print(clean(text), file=sys.stderr if arguments.json else sys.stdout, flush=True)

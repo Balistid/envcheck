@@ -46,7 +46,24 @@
     </div>
   </section>
 
-  <!--ENVFIX-->
+  <section class="split">
+    <div>
+      <h2>The sandbox closes it. Then your installs fail.</h2>
+      <p>A command in the sandbox may write only to your project, and a new host needs your yes. A real install needs more than that.</p>
+      <p><strong>envfix</strong> finds what is missing. An AI reads your project and proposes the hosts. A script without AI refuses each one that your files do not show, a second AI can only remove, and envcheck tests the result.</p>
+      <p>On eight made-up projects Opus 5.6 found all 60 hosts that the files call for, and let in none of the 48 that only stand there. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envfix">How I tested it</a></p>
+    </div>
+    <table>
+      <thead><tr><th>Install in the sandbox</th><th>Hosts only</th><th>Hosts and cache folder</th></tr></thead>
+      <tbody>
+        <tr><td>npm</td><td class="bad">fails</td><td>works</td></tr>
+        <tr><td>Go</td><td class="bad">fails</td><td>works</td></tr>
+        <tr><td>Cargo</td><td class="bad">fails</td><td>works</td></tr>
+        <tr><td>uv</td><td class="bad">fails</td><td>works</td></tr>
+        <tr><td>pip</td><td>works</td><td>works</td></tr>
+      </tbody>
+    </table>
+  </section>
 
   <section class="split">
     <div>
@@ -69,12 +86,14 @@
   <section class="split">
     <div>
       <h2>Try your own setup</h2>
-      <p>Ten seconds, no API key. It makes its own <code>.env</code> and never opens yours. It runs your own hooks, so read it first.</p>
+      <p>envcheck takes ten seconds and needs no API key. It makes its own <code>.env</code> and never opens yours. It runs your own hooks, so read it first.</p>
+      <p>envfix asks your own Claude Code. It shows you what it would send and waits for your yes. It changes no file.</p>
     </div>
     <div>
       <pre><code>git clone https://github.com/Balistid/envcheck
 less envcheck/envcheck
-python3 envcheck/envcheck path/to/project</code></pre>
+python3 envcheck/envcheck path/to/project
+python3 envcheck/envfix path/to/project</code></pre>
       <p class="note">For Linux and macOS, with Python 3 and Claude Code. Nine ways are a smoke test, not a proof.</p>
     </div>
   </section>

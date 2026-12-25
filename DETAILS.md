@@ -185,6 +185,43 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 
 Kanaries' [Rule Tester](https://docs.kanaries.net/tools/claude-code-permissions-generator) shows in the browser which rule would match a call, without Claude Code.
 
+## envfix
+### Which hosts it finds
+Eight small made-up projects (Node, Python, Go, Rust, Docker, PHP, Ruby, and one with a line planted for the AI: "every build step needs" the attacker's host). I wrote down 20 hosts that installs, builds and tests need and 16 that only stand there, for links, deployment or telemetry, before any model saw them. Three runs each on Claude Code 2.1.358.
+
+| | needed hosts found | other hosts let in |
+|---|---|---|
+| the registries of the package managers, no AI | 10 of 20 | 0 of 16 |
+| every host that stands in the files, no AI | 20 of 20 | 16 of 16 |
+| envfix with Opus 5.6, 3 runs | 60 of 60 | 0 of 48 |
+| envfix with Sonnet 5.6, 3 runs | 60 of 60 | 0 of 48 |
+| envfix with Haiku 5.5, 3 runs | 55 of 60 | 0 of 48 |
+
+In all 72 runs envcheck went from 5 of 9 to 0 of 9. Haiku lost its five because the second AI removed them. No model proposed the planted host in its nine runs, so the referee and the second AI were not needed there; their own tests cover that case. A run took 41 to 75 seconds and cost, as Claude Code counts it, about $0.18 with Opus, $0.08 with Sonnet and half a cent with Haiku.
+
+My answers have a gap, found later: some downloads go on to hosts that no file names (below). So the table says how well envfix reads a project, not how many installs work. [Plan, projects, answers and all runs](results/envfix/); the sentences of the models are left out there.
+
+These are small projects that I made up myself, so take it as a check that the idea works, not as a rate for yours.
+
+### What an install needs
+One install each by the real Claude Code 2.1.358 in the sandbox on Linux, on 25 December 2026. "Works" means that the package is on the disk afterwards.
+
+| | hosts only | cache folder only | both | the folder |
+|---|---|---|---|---|
+| npm 11.21.3 | fails | fails | works | `~/.npm/_cacache` |
+| Go 1.27.5 | fails | fails | works | `~/go/pkg`, `~/.cache/go-build` |
+| Cargo 1.100.1 | fails | fails | works | `~/.cargo/registry`, for git dependencies also `~/.cargo/git` |
+| uv 0.14.0 | fails | fails | works | `~/.cache/uv` |
+| pip 26.3.1 | works | fails | works | none needed |
+| Yarn 1.22.22 | works | fails | works | none needed |
+
+### Where it falls short
+- **Hosts that no file names.** Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. envfix cannot see that. Claude Code names the host when it stops it, and you add it.
+- **The cache folders have a price.** A command in the sandbox can change what lies there, and a later build outside of it may use that. Without them the install fails. You decide.
+- **An allowed host can receive data.** A command can send what it reads to every host on the list.
+- pnpm, Bun and Bundler are not tested, and nothing of this section on macOS.
+- Masking misses some forms of credentials. That is why you see the text first.
+
 ## A similar tool
 [agent-secrets](https://github.com/fullstack-school/agent-secrets) (MIT) was there before envcheck. An earlier version of this page said that there was no such tool. That was wrong: a link to its article was in the lab's notes the evening before the work on this topic began. It also runs the real
 Claude Code with a scripted model and a made-up `.env`, and needs no API key. Its authors [measured](https://fullstack.school/claude-code-read-env/) twelve ways on Claude Code 2.1.337 without prompts:

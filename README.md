@@ -33,7 +33,22 @@ python3 envcheck/envcheck path/to/your/project
 
 **It never opens your real `.env`.** It makes its own in a throwaway folder and plays the AI model itself, on your machine. It does start your own Claude Code with your own hooks, so read the script first: [what it reads, runs, writes and sends](DETAILS.md#in-short).
 
-<!--ENVFIX-->
+## Close it and keep your installs: envfix
+The sandbox closes all nine ways, but then installs fail. In my test npm, Go, Cargo and uv needed two things: the right hosts and a cache folder that they may write to. envfix finds both and prints the settings.
+
+```
+python3 envcheck/envfix path/to/your/project
+```
+
+**The AI proposes, a test decides.**
+1. Your own `claude`, without any tools, reads your project's manifests and proposes hosts.
+2. A referee without AI refuses every host that your files do not show. Your project can come from a stranger, so nothing in it is trusted.
+3. A second AI call looks again. It can only remove.
+4. envcheck runs with the result. Only if 0 of 9 get through do you see settings to copy.
+
+It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file.
+
+On eight made-up projects Opus 5.6 and Sonnet 5.6 found every host that the files call for, 60 of 60 in three runs, and let in none of the 48 that only stand there. A list of the usual registries finds half. A list of every host in the files lets all of them in. [How I tested it, and where it falls short](DETAILS.md#envfix).
 
 ## How it works
 envcheck starts the real Claude Code and points it to a small server inside the script. The server answers like the model would and asks for the nine commands, one after another. If a made-up key comes back in the next request, that way is open.

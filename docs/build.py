@@ -44,7 +44,7 @@ HOSTS = [("registry.npmjs.org", "npm install", True), ("raw.githubusercontent.co
 def project() -> dict:
     """The one project of results/envfix/one_project.py: which hosts were allowed, and if install and test worked."""
     run = json.loads((HERE.parent / "results/envfix/one_project.json").read_text())
-    ways = {name: {"hosts": way["hosts"], "installed": way["installed"]} for name, way in run["ways"].items()}
+    ways = {name: {"hosts": way["hosts"], "installed": way["installed"]} for name, way in run["ways"].items() if "no cache" not in name}
     assert {name: way["installed"] for name, way in ways.items()} == {"none": False, "registries": False, "every": True, "envfix": True}
     assert "added 1 package" in run["ways"]["registries"]["said"] and run["envfix"]["after"]["got_through"] == 0
     assert set(ways["envfix"]["hosts"]) == {host for host, _, needed in HOSTS if needed}

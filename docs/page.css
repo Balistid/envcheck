@@ -52,6 +52,7 @@ h2 { font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); letter-spacing: -.015e
 .board .through { color: var(--amber); }
 .board .through span { font-weight: 600; }
 .board .through::after { background: var(--amber); clip-path: polygon(0 0, 70% 0, calc(70% + 7px) 6px, 100% 6px, 100% 9px, calc(70% + 5px) 9px, calc(70% - 2px) 3px, 0 3px); }
+.small a { color: var(--amber); }
 .small { margin: 0; font-size: 1rem; color: var(--soft); }
 
 main { padding: clamp(3rem, 7vw, 5.5rem) 0 1rem; }

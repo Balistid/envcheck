@@ -20,6 +20,8 @@ $ python3 envcheck
 RESULT: not closed. 5 of 9 ways got the made-up values to the model.
 ```
 
+That is with permission prompts off, as in a run that nobody watches. With prompts on, one way still needs no question, and for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).
+
 Then it prints the settings that close it. With them, 0 of 9 got through.
 
 ## Run it
@@ -43,11 +45,11 @@ python3 envcheck/envfix path/to/your/project
 **The AI proposes. It does not decide.**
 1. Your own `claude`, without any tools, reads your project and proposes hosts. The host of a git dependency: yes. Your homepage: no.
 2. A script refuses every host that your files do not show.
-3. A second AI call can only remove.
+3. A second AI call looks again and can only remove. A planted host does stand in your files, so this step and you have to catch it.
 4. The script adds the cache folders of npm, Go, Cargo and uv from a fixed list.
 5. envcheck runs with the result. You see settings to copy only if 0 of 9 get through.
 
-It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file.
+It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file. It is tested on Linux only. With permission prompts off, Claude Code [does not hold a command to the list of hosts](DETAILS.md#where-it-falls-short); the `.env` stays closed all the same.
 
 On eight made-up projects, three runs each, Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for and let in none of the 16 others. With its settings, real installs with npm, Go, Cargo, uv and pip worked. [How I tested it, and where it falls short](DETAILS.md#envfix).
 

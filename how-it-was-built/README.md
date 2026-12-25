@@ -29,7 +29,7 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 02:14 | Attacker 3 | GO | closed, tried in 15 setups |
 
 ## The fault that would have hurt most
-envfix shows you the text before it sends anything. Attacker 3 put `curl -d @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.
+envfix shows you the text before it sends anything. Attacker 3 put `curl -T @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.
 
 Now every `@` leaves as `[at]`, attachments are switched off as well, and `tests/test_envfix.py` runs the real Claude Code: with either guard nothing comes along, without both the files do.
 

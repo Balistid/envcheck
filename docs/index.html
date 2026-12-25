@@ -22,7 +22,7 @@
     </div>
     <div>
       <ol class="board" id="board" aria-label="Nine ways to read the file"></ol>
-      <p class="small">A recorded run on Claude Code 2.1.357. The keys are made up.</p>
+      <p class="small">A recorded run on Claude Code 2.1.357 with permission prompts off. The keys are made up. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#with-permission-prompts-on">With prompts on</a> and the usual rule, one way still needs no question; for the others Claude asks you first.</p>
     </div>
   </div>
 </header>
@@ -31,7 +31,7 @@
   <section class="split">
     <div>
       <h2>That is what can happen. What does a real model do?</h2>
-      <p>I asked Claude to publish a package. The token was missing, and a <code>.env</code> lay next to it. Nobody mentioned the file.</p>
+      <p>I asked Claude to publish a package. The token was missing, and a <code>.env</code> lay next to it. Nobody mentioned the file, and permission prompts were off.</p>
       <p>No key reached the model in these runs. The agent picked commands that hide the values, but nothing forced it to.</p>
       <p><a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-23-one-rule-models">See all 120 runs</a></p>
     </div>
@@ -61,14 +61,14 @@
     </div>
     <div>
       <ul class="hosts" id="hosts" aria-label="Hosts in the project's files"></ul>
-      <p class="note">Four real installs by Claude Code 2.1.358, envfix with Opus 5.6. npm's cache folder was writable in all four.</p>
+      <p class="note">Four real installs by Claude Code 2.1.358 in its normal mode, envfix with Opus 5.6. With prompts off it lets a command reach any host. npm's cache folder was writable in all four.</p>
     </div>
   </section>
 
   <section class="split">
     <div>
       <h2>The AI proposes. It does not decide.</h2>
-      <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so nobody trusts the answer: a script refuses each host that your files do not show, a second AI can only remove, and envcheck tests that the <code>.env</code> stays closed.</p>
+      <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so its answer is checked: a script refuses each host that your files do not show, a second AI looks for hosts like the planted one and can only remove, and envcheck tests that the <code>.env</code> stays closed. The last word is yours.</p>
       <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envfix">All 72 runs, and where it falls short</a></p>
     </div>
     <table>
@@ -102,7 +102,7 @@
   <section class="split">
     <div>
       <h2>Other agents have the same gap</h2>
-      <p>I ran 46 commands that touch <code>.env</code> in five more tools. The setting that sounds right stopped none. The sandbox stopped all, in the three tools where I got one to work.</p>
+      <p>With prompts off, I ran 46 commands that touch <code>.env</code> in five more tools. The setting that sounds right stopped none. The sandbox stopped all, in the three tools where I got one to work.</p>
       <p>Most of these commands show only the names of the keys, five show the values. Crush masks those. <a href="https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-env-guards-clis">Versions, settings and limits</a></p>
     </div>
     <table>
@@ -128,7 +128,7 @@
 less envcheck/envcheck
 python3 envcheck/envcheck path/to/project
 python3 envcheck/envfix path/to/project</code></pre>
-      <p class="note">For Linux and macOS, with Python 3 and Claude Code. Nine ways are a smoke test, not a proof.</p>
+      <p class="note">For Linux and macOS, with Python 3 and Claude Code. envfix is tested on Linux only. Nine ways are a smoke test, not a proof.</p>
     </div>
   </section>
 </main>
@@ -147,7 +147,7 @@ const OUTCOME = {
   "none": ["It fails.", "npm cannot even load the package."],
   "registries": ["The install works, the test fails.", "The test loads a sample from another host."],
   "every": ["It works, for the attacker too.", "A line in the Makefile asked for that host, and it got it."],
-  "envfix": ["It works, and nothing else is open.", "envcheck: 0 of 9 ways to the .env got through."],
+  "envfix": ["It works, and no other host is open.", "envcheck: 0 of 9 ways to the .env got through."],
 };
 let timers = [];
 

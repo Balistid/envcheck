@@ -80,7 +80,12 @@ jobs:
           try() {   # name, wanted exit status (1: a value got through, 0: nothing did), settings
             echo "$3" > "$P/.claude/settings.json"
             echo "::group::$1"
-            rc=0; "$PY" "$T" "$P" || rc=$?
+            for turn in 1 2 3; do   # the Intel Macs are slow at times. Only "no answer" is asked again, never a leak
+              rc=0; "$PY" "$T" "$P" > "$RUNNER_TEMP/out" || rc=$?
+              cat "$RUNNER_TEMP/out"
+              [[ $rc == 2 && $2 != 2 ]] && grep -q "gave no answer: out of time" "$RUNNER_TEMP/out" || break
+              echo "turn $turn: out of time"
+            done
             echo "::endgroup::"
             echo "$1: exit status $rc, expected $2"
             [[ $rc == "$2" ]] || bad=1

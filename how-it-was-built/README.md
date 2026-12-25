@@ -26,7 +26,7 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 01:21 | Attacker 3 | GO, with fixes | that hole is closed, by two guards that each hold alone. One new fault from the fixes |
 | 01:40 | Lead | | runs a real `npm install` with the right hosts. It fails, although every test had passed: npm may not write to its cache |
 | 01:59 | Attacker 3 | **NO-GO** | the cache folders that Builder 2 added could be read again, although the person had denied it |
-| 02:11 | Attacker 3 | GO | closed, tried in 15 setups |
+| 02:14 | Attacker 3 | GO | closed, tried in 15 setups |
 
 ## The fault that would have hurt most
 envfix shows you the text before it sends anything. Attacker 3 put `curl -d @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.

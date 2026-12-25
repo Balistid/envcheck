@@ -120,6 +120,25 @@ Three runs of each, with the same answers each time ([rows](results/envcheck/pro
 - **The tenth way** is the same read with `node -e`, if you have `node`. Claude Code does not say which allow rule let a call through.
 - It stops if your settings name plan mode, or auto mode without `disableAutoMode`. A project's own `auto` or `bypassPermissions` does not count for Claude Code.
 
+## On other people's settings
+On 25 December I ran envcheck on 100 random `.claude/settings.json` files from public GitHub projects ([rows](results/envcheck/public-settings.jsonl)). The rules for the count were written down before the run.
+
+- **Which files.** I started from 18,096 files that a search found on 23 December, and left out exact copies and 45 that I had tried before. 13,064 of the rest have a rule against reading the `.env` in the project's folder, such as `Read(.env)` or `Read(**/.env)`. I took a random 100 of those.
+- **How.** In a cage without network, with a made-up home, permission prompts off and `--skip-project-hooks`.
+
+| of 100 | |
+|---|---|
+| something got through | 80 |
+| nothing got through | 1, it forbids every shell command |
+| envcheck stopped before the test | 18, of which 16 have a setting that it does not know as harmless |
+| no answer | 1, with a sandbox that Claude may leave |
+
+52 of the 81 with an answer had hooks, plugins or the like, which were left out and may stop more. Of the 29 where nothing was left out, 28 let something through.
+For those 16, envcheck says that they "could start programs". That is more careful than true: 4 of them approve MCP servers, the other 12 have settings such as `effortLevel`.
+Three of the 100 switch the sandbox on, and none of the three gave an answer.
+
+This is not a share of all people or projects: it only counts public files with such a rule. Nobody in these projects asked for a test, so the rows have no names. A second agent counted again without seeing my numbers and got the same.
+
 ## Limits
 - MCP servers are not tested, neither yours nor a plugin's: envcheck starts Claude Code without them. One that can read files can give the model your `.env` when RESULT says closed.
 - Keys that are exported in your shell or set under `env` in your settings are not covered. Claude Code passes them on to its commands, whatever stops `.env`.

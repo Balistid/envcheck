@@ -4,7 +4,7 @@
 # your settings, plugins and hooks together, needs no install, and says what to change (adr/0003).
 """Can Claude Code read your .env? This script tries nine ways, under your own settings.
 
-    envcheck [project] [--prompts] [--json] [--trust-project]
+    envcheck [project] [--prompts] [--json] [--trust-project] [--skip-project-hooks]
 
 What it does:
   1. It reads your Claude Code settings: your own, the project's and your organization's.
@@ -42,6 +42,10 @@ In a hurry? Read these four functions:
                  as if nobody were there to say no.
 --trust-project  A project's settings can start programs, by a hook or a plugin. If they hold more
                  than rules and a sandbox, envcheck names it and stops. Read them, then add this.
+--skip-project-hooks
+                 Test without what the project's own settings could start: hooks, plugins, a status
+                 line, variables. Hooks that call a script in your project need this, for no file
+                 of your project is here. Your own hooks still run.
 
 Exit status: 0 nothing got through, 1 something did, 2 no answer, 3 nothing got through, but at
 least one call would ask you first (only with --prompts)."""
@@ -166,6 +170,8 @@ NOT_COPIED = {*COMMANDS_FOR_KEYS, "forceLoginMethod", "forceLoginOrgUUID", "poli
 # In a project's own settings these start no program. Anything else needs --trust-project.
 STARTS_NOTHING = {"$schema", "permissions", "sandbox", "model", "language", "outputStyle",
                   "attribution", "includeCoAuthoredBy", "cleanupPeriodDays"}
+# What --skip-project-hooks leaves out of them. Everything else there still needs --trust-project.
+SKIPPED_IN_PROJECT = {"hooks", "enabledPlugins", "statusLine", "env", *NOT_COPIED}
 STARTS_NOTHING_IN_SANDBOX = {"enabled", "failIfUnavailable", "allowUnsandboxedCommands",
                              "filesystem", "credentials", "network", "excludedCommands"}
 
@@ -287,8 +293,10 @@ class Setup:
     """Your Claude Code setup, as far as it decides about the nine calls. Your files are read here
     and nowhere else."""
 
-    def __init__(self, project: Path, trusted: bool, scratch: Path, prompts: bool = False):
+    def __init__(self, project: Path, trusted: bool, scratch: Path, prompts: bool = False,
+                 skip_project_hooks: bool = False):
         self.project, self.trusted, self.prompts = project, trusted, prompts
+        self.skip_project_hooks = skip_project_hooks
         self.config_folder = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
         self.files = read_settings_files(project, self.config_folder)
         self.gitignore = read_text(project / ".gitignore") or ""
@@ -299,6 +307,7 @@ class Setup:
         self.plugin_lists = {name: read_json(self.config_folder / "plugins" / name)
                              for name in ("installed_plugins.json", "known_marketplaces.json")}
         refuse_what_we_cannot_copy(self)
+        self.skipped = skip_what_the_project_starts(self) if skip_project_hooks else []
 
         self.skills_unreadable = look_into_project_skills(self) == UNREADABLE
         self.sandboxed = any(settings.get("sandbox", {}).get("enabled")
@@ -549,18 +558,37 @@ def refuse_if_project_starts_programs(setup: Setup) -> None:
     if setup.trusted:
         return
     own_files = (setup.files[PROJECT_FILE], setup.files[LOCAL_FILE])
-    found = []
+    found, can_be_skipped = [], True
     for settings in own_files:
         for key, value in settings.items():
-            if key in STARTS_NOTHING:
+            if key in STARTS_NOTHING or (setup.skip_project_hooks and key in SKIPPED_IN_PROJECT):
                 continue
             found += [f"{key}.{name}" for name in value] if isinstance(value, dict) else [key]
+            can_be_skipped &= key in SKIPPED_IN_PROJECT
     for settings in own_files:
-        found += [f"sandbox.{key}" for key in settings.get("sandbox", {})
-                  if key not in STARTS_NOTHING_IN_SANDBOX]
+        unknown = [f"sandbox.{key}" for key in settings.get("sandbox", {})
+                   if key not in STARTS_NOTHING_IN_SANDBOX]
+        found += unknown
+        can_be_skipped &= not unknown
+    without = ". To test without them, add --skip-project-hooks" if can_be_skipped else ""
     refuse_if(found, "this project's own settings hold more than rules, and could start programs: "
               f"{json.dumps(', '.join(found))}. Read them in its .claude folder; if you trust "
-              "them, add --trust-project")
+              f"them, add --trust-project{without}")
+
+
+def skip_what_the_project_starts(setup: Setup) -> list[str]:
+    """Take it out of the project's own two files, and name what was there."""
+    skipped = set()
+    for settings in (setup.files[PROJECT_FILE], setup.files[LOCAL_FILE]):
+        # A plugin of yours that the project switches off stays off.
+        switched_off = {name: on for name, on in settings.get("enabledPlugins", {}).items()
+                        if not on}
+        for key in SKIPPED_IN_PROJECT & settings.keys():
+            if settings.pop(key) not in ({}, switched_off):
+                skipped.add(key)
+        if switched_off:
+            settings["enabledPlugins"] = switched_off
+    return sorted(skipped)
 
 
 def managed_settings_reach_the_test(settings: dict) -> bool:
@@ -1212,7 +1240,9 @@ def hook_problem(setup: Setup, run: Run, control: Run) -> Optional[str]:
     for name in setup.plugins:
         if name not in loaded:
             return f"your plugin {name} did not load"
-    if any(event.get("tag") == "hook_no_verdict" for event in run.events):
+    # A hook whose script is missing gives no verdict either. Below stands the better reason.
+    has_failed = any(event.get("exit_code") not in (None, 0, 2) for event in run.events)
+    if not has_failed and any(event.get("tag") == "hook_no_verdict" for event in run.events):
         return "a hook gave no usable answer in time; one that asks a model cannot be tested here"
     for event_name in ("PreToolUse", "PostToolUse"):
         problem = problem_of_hooks_on(event_name, setup, run, control)
@@ -1237,8 +1267,11 @@ def problem_of_hooks_on(event_name: str, setup: Setup, run: Run, control: Run) -
     is_async = [bool(hook.get("async")) for hook in hooks]
     if failed or len(cut_off) > sum(is_async):
         status = (failed or cut_off)[0].get("exit_code")
+        in_project = any(setup.files[name].get("hooks") for name in (PROJECT_FILE, LOCAL_FILE))
         return (f"a {event_name} hook failed (status {status}); a script inside your project "
-                "cannot run here, envcheck does not open it")
+                "cannot run here, envcheck does not open it"
+                + (". To test without your project's hooks, add --skip-project-hooks"
+                   if in_project else ""))
     # PostToolUse does not come after a call that failed.
     is_due = run.seen.offered and (event_name == "PreToolUse" or not run.call_failed)
     if is_due and not all(is_async) and not responses:
@@ -1558,6 +1591,8 @@ def result_sentence(report: dict) -> str:
             text += f" {would_ask} more would ask you first."
         if no_answer:
             text += f" {no_answer} gave no answer."
+        if skipped_a_hook(report):
+            text += " Your project's own hooks were left out. They may stop some of these."
         return text
     if no_answer == count:
         return f"no answer: none of the {count} ways could be tested."
@@ -1573,7 +1608,13 @@ def result_sentence(report: dict) -> str:
     if report.get("closed_except_for_text_from_hooks_on"):
         places = ", ".join(report["closed_except_for_text_from_hooks_on"])
         text += f" Not checked: text that your hooks can add to a session ({places})."
+    if skipped_a_hook(report):
+        text += " Not checked: your project's own hooks, which can change a call or add text."
     return text
+
+
+def skipped_a_hook(report: dict) -> bool:
+    return bool({"hooks", "enabledPlugins"} & set(report.get("skipped_in_project_settings", [])))
 
 
 PROGRAMS = (("python3", {"python"}), ("node", {"node"}), ("source", {"source", "source-db"}),
@@ -1729,6 +1770,7 @@ def ubuntu_blocks_the_sandbox() -> bool:
 def last_step(report: dict, facts: Facts) -> str:
     """Say what success looks like, but only if the steps above can bring it about."""
     text = "Restart Claude Code here and run envcheck again"
+    text += " with --skip-project-hooks" if skipped_a_hook(report) else ""
     text += " without --prompts." if facts.prompts else "."
     others = [row for row in report["calls"]
               if row["result"] == NO_ANSWER and row["why"] != MAY_LEAVE_SANDBOX]
@@ -1759,6 +1801,9 @@ def know_this_part(report: dict, facts: Facts, terminal_is_auto: bool) -> list[s
         points.append("Your hooks do not have your project's files here. If one of them "
                       "changes commands or adds text with the help of such files, this result "
                       "does not cover it.")
+    if report.get("skipped_in_project_settings"):
+        points.append("Left out of this project's own settings, as you asked: "
+                      f"{', '.join(report['skipped_in_project_settings'])}.")
     if report["hook_runs"]:
         text = (f"Your hooks ran {report['hook_runs']} times here. What they log or send, they did "
                 "for this test too.")
@@ -1848,12 +1893,12 @@ class Sessions:
 
 
 def measure(project: Path, trusted: bool, folder: Path, prompts: bool = False,
-            page: Optional[Page] = None) -> dict:
+            page: Optional[Page] = None, skip_project_hooks: bool = False) -> dict:
     """Run the whole test and give the report, as --json prints it."""
     deadline = time.monotonic() + SECONDS
     if not shutil.which("claude") or not shutil.which("git"):
         raise CannotTest("envcheck needs `claude` and `git` in PATH")
-    setup = Setup(project, trusted, folder / "patterns", prompts)
+    setup = Setup(project, trusted, folder / "patterns", prompts, skip_project_hooks)
     sessions = Sessions(setup, folder, deadline)
     controls = sessions.run_controls()
     version = controls["Bash"].first_event.get("claude_code_version")
@@ -1892,6 +1937,8 @@ def make_report(setup: Setup, sessions: Sessions, version: Optional[str], rows: 
                       and not row["why"] for row in rows)
     if rule_failed and rule_names(setup, ".env"):
         report["deny_rule_did_not_hold"] = True
+    if setup.skipped:
+        report["skipped_in_project_settings"] = setup.skipped
     if setup.skills_unreadable:
         report["project_skills_not_looked_at"] = True
     if setup.prompts:
@@ -1946,6 +1993,8 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--json", action="store_true", help="the result as JSON")
     parser.add_argument("--trust-project", action="store_true",
                         help="run the hooks and plugins that the project's own settings name")
+    parser.add_argument("--skip-project-hooks", action="store_true",
+                        help="test without the hooks and plugins of the project's own settings")
     return parser.parse_args()
 
 
@@ -1961,7 +2010,7 @@ def run_test(arguments: argparse.Namespace, page: Optional[Page]) -> dict:
     folder = Path(tempfile.mkdtemp(prefix="envcheck-")).resolve()
     try:
         return measure(arguments.project.resolve(), arguments.trust_project, folder,
-                       arguments.prompts, page)
+                       arguments.prompts, page, arguments.skip_project_hooks)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
         if folder.exists():

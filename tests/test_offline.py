@@ -59,12 +59,12 @@ class Offline(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    def setup(self, user=None, project=None, local=None, trusted=False, prompts=False):
+    def setup(self, user=None, project=None, local=None, trusted=False, prompts=False, skip=False):
         for path, settings in ((self.home / ".claude/settings.json", user), (self.project / ".claude/settings.json", project), (self.project / ".claude/settings.local.json", local)):
             if settings is not None:
                 path.write_text(settings if isinstance(settings, str) else json.dumps(settings))
         self.count += 1
-        return E.Setup(self.project, trusted, self.d / f"patterns{self.count}", prompts)
+        return E.Setup(self.project, trusted, self.d / f"patterns{self.count}", prompts, skip)
 
     def refuses(self, text, **settings):
         with self.assertRaises(E.CannotTest) as e:
@@ -129,6 +129,27 @@ class WhatStopsTheTest(Offline):
                 self.refuses(name, **{where: bad})
             self.setup(**{where: bad}, trusted=True)
             self.setup(**{where: {**deny("Read(./.env)"), "sandbox": STRICT}})
+
+    def test_skip_project_hooks(self):
+        starts = {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "x"}]}]}, "env": {"NODE_OPTIONS": "x", "PATH": "x"}, "enabledPlugins": {"a@b": True, "c@d": False},
+                  "statusLine": {"command": "x"}, "extraKnownMarketplaces": {}, "apiKeyHelper": "x"}
+        kept = {**deny("Read(./.env)"), "sandbox": STRICT}
+        for where, file in (("project", E.PROJECT_FILE), ("local", E.LOCAL_FILE)):
+            self.refuses("To test without them, add --skip-project-hooks", **{where: {**kept, **starts}})
+            s = self.setup(**{where: {**kept, **starts}}, skip=True)
+            self.assertEqual(s.files[file], {**kept, "enabledPlugins": {"c@d": False}})   # a plugin of yours that the project switches off stays off
+            self.assertEqual(s.skipped, ["apiKeyHelper", "enabledPlugins", "env", "hooks", "statusLine"])
+            self.assertEqual([h for h in s.hooks if h], [])
+            for other in ({"neverSeen": 1}, {"disableAllHooks": True}, {"sandbox": {"newKey": 1}}):   # what it does not know, it does not leave out in silence
+                self.refuses("--trust-project", **{where: {**starts, **other}}, skip=True)
+                with self.assertRaises(E.CannotTest) as e:
+                    self.setup(**{where: {**starts, **other}})
+                self.assertNotIn("--skip-project-hooks", str(e.exception))   # do not send anybody from one refusal to the next
+            self.refuses("CLAUDE_CODE_SIMPLE is set", **{where: {"env": {"CLAUDE_CODE_SIMPLE": "1"}}}, skip=True)
+            self.setup(**{where: {}})
+        yours = {"hooks": starts["hooks"], "enabledPlugins": {"a@b": True}}
+        s = self.setup(user=yours, project=kept, skip=True)
+        self.assertEqual((s.files[E.USER_FILE], s.skipped), (yours, []))
 
     def test_switches(self):
         for name in ("CLAUDE_CODE_SIMPLE", "CLAUDE_CODE_SAFE_MODE", "CLAUDE_ENV_FILE", "CLAUDE_CODE_PLUGIN_DIRS"):

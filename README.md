@@ -7,7 +7,7 @@ Three small scripts for that:
 - **envfix** finds settings that close it and keep your installs running.
 - **envwhy** lets an AI read your installed packages and tell you who wants a host that the sandbox stopped, and what for.
 
-<img src="docs/demo.gif" width="830" alt="A recorded run. With the deny rule, 5 of 9 ways to read a made-up .env get through: echo with cat inside, source twice, Python, and grep. With the sandbox added, 0 of 9 get through.">
+<img src="docs/agent.gif" width="830" alt="A cartoon of a recorded run. A small terminal named Claude Code runs to a file named .env. A sign says do not read. Four times it is stopped, five times it comes back with a key. Then a glass tank with a fish drops over the file, and nine of nine tries bounce off.">
 
 **[Try the interactive version](https://balistid.github.io/envcheck/)**, nothing to install. Or run it on your own setup:
 
@@ -17,11 +17,15 @@ less envcheck/envcheck
 python3 envcheck/envcheck path/to/your/project
 ```
 
-Takes about ten seconds and needs no API key. It needs Claude Code, git and Python 3.9 or newer, on Linux or macOS.
+The same run in a terminal:
+
+<img src="docs/demo.gif" width="830" alt="A recorded run. With the deny rule, 5 of 9 ways to read a made-up .env get through: echo with cat inside, source twice, Python, and grep. With the sandbox added, 0 of 9 get through.">
+
+Takes about ten seconds and needs no API key. You need Claude Code, git and Python 3.9 or newer, on Linux or macOS.
 
 **It never opens your real `.env`.** It makes a fake one in a throwaway folder and plays the AI model itself. But it does start your own Claude Code with your own hooks, so have a look at the script first. That's what the `less` is for. [What it reads, runs, writes and sends](DETAILS.md#in-short)
 
-*The picture is with permission prompts off, as in a run that nobody watches. With prompts on, one way still needs no question, and for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).*
+*Both pictures show a run with permission prompts off, as in a run that nobody watches. With prompts on, one way still needs no question, and for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).*
 
 ## OK, it got through. Now what?
 Turn on the sandbox. envcheck prints the settings, and then it's 0 of 9.

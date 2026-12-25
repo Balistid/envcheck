@@ -45,6 +45,10 @@ h2 { font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); letter-spacing: -.015e
 .score { margin: 1.75rem 0 0; font-size: 1.25rem; line-height: 1.45; min-height: 7.4rem; text-wrap: balance; }
 .score strong { display: block; margin-bottom: .25rem; font: 900 clamp(2rem, 1.5rem + 1.8vw, 2.75rem)/1.15 Display, system-ui, sans-serif; letter-spacing: -.02em; }
 
+.stage { display: block; width: 100%; height: auto; margin-bottom: 1rem; }
+.again { padding: 0; border: 0; background: none; color: var(--amber); font: 600 1.125rem/1.5 Text, system-ui, sans-serif; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.panel { background: var(--navy); border-radius: 8px; margin-bottom: 1.5rem; }
+
 /* the line under a try: whole when it was stopped, snapped when it got through */
 .board { list-style: none; padding: 0; margin: 0 0 1rem; }
 .board li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 1.25rem; padding: .5rem 0 .6rem; color: var(--soft); line-height: 1.4; }
@@ -110,6 +114,6 @@ footer a { color: var(--amber); }
   .board li { display: block; }
   .board span { display: block; }
   .hosts code { font-size: .9375rem; }
-  .score { min-height: 7rem; }
+  .score { min-height: 5.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

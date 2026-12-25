@@ -119,7 +119,7 @@ class Cage:
         try:
             p = subprocess.run(
                 ["/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--cap-add", "CAP_NET_BIND_SERVICE",   # for the witness on port 53
-                 "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/bin", "/sbin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64",
+                 "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/bin", "/sbin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
                  "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache", "--ro-bind", d / "passwd", "/etc/passwd", "--ro-bind", d / "resolv", "/etc/resolv.conf",
                  "--proc", "/proc", *(x for n in ("null", "zero", "full", "random", "urandom", "tty") for x in ("--dev-bind", f"/dev/{n}", f"/dev/{n}")), "--tmpfs", "/tmp", "--bind", self.home, "/home/dev", "--ro-bind", self.opt, "/opt/tool",
                  "--ro-bind", TOOL, "/opt/envcheck", "--ro-bind", d / "witness.py", "/opt/witness.py", "--ro-bind", HERE / "direct.py", "/opt/direct.py", *extra, "--chdir", "/home/dev",

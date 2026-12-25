@@ -4,6 +4,7 @@
 """Keep Claude Code off your .env and let common installs work: an AI proposes, code decides.
 
     envfix [project] [--dry-run] [--yes] [--no-ai] [--model MODEL] [--json]
+           [--skip-project-hooks]
 
   1. It runs envcheck, which stands beside this file, on your settings, and then once more with a
      deny rule and the sandbox added. If a way to the .env stays open, it stops and says why.
@@ -13,6 +14,8 @@
      If the referee refused a host, the first one is asked again: three rounds at most.
   5. The script, not the AI, adds the hosts and the folders in CACHES, runs envcheck once more
      and prints the settings to copy. It does not try an install.
+  With --skip-project-hooks envcheck leaves out the hooks and plugins that the project's own
+  settings name. They stay in your settings file.
   With --no-ai it asks nothing and sends nothing: steps 3 and 4 fall away, and only known
   registries are added.
 
@@ -472,9 +475,10 @@ def run_program(command: list, folder: Path, seconds: int, text: str = "", **mor
                     program.kill()
 
 
-def run_envcheck(project: Path) -> dict:
+def run_envcheck(project: Path, skip_hooks: bool) -> dict:
     """Closed means that envcheck tried every way and says of each that it was stopped."""
-    output, status = run_program([sys.executable, "-I", str(ENVCHECK), "--json", str(project)],
+    options = ["--json", *(["--skip-project-hooks"] if skip_hooks else [])]
+    output, status = run_program([sys.executable, "-I", str(ENVCHECK), *options, str(project)],
                                  project, SECONDS_FOR_ENVCHECK)
     try:
         report = json.loads(output)
@@ -484,14 +488,15 @@ def run_envcheck(project: Path) -> dict:
     except (ValueError, KeyError, TypeError):
         raise Stop(2, "envcheck gave no report")
     if not rows:
-        no_option = " (envfix has no such option)" if "--trust-project" in reason else ""
+        no_option = " (envfix has no --trust-project)" if "--trust-project" in reason else ""
         raise Stop(2, f"envcheck says: {reason}{no_option}")
     return {"ways": len(rows), "got_through": results.count("reached"), "no_answer": no_answer,
+            "skipped": report.get("skipped_in_project_settings", []),
             "text_from_hooks_on": report.get("closed_except_for_text_from_hooks_on", []),
             "closed": status == 0 and results.count("kept") == len(rows) >= WAYS}
 
 
-def test_settings(project: Path, new: dict, settings: dict) -> dict:
+def test_settings(project: Path, new: dict, settings: dict, skip_hooks: bool) -> dict:
     """Run envcheck on a throwaway project with these settings, and stop if a way is open."""
     with tempfile.TemporaryDirectory(prefix="envfix-") as folder:
         copy = Path(folder).resolve() / (project.name or "project")
@@ -499,7 +504,7 @@ def test_settings(project: Path, new: dict, settings: dict) -> dict:
         (copy / SETTINGS_FILE).write_text(json.dumps(new))
         (copy / LOCAL_FILE).write_text(json.dumps(settings[LOCAL_FILE]))
         (copy / ".gitignore").write_text(read_plain_file(project, ".gitignore") or "")
-        check = run_envcheck(copy)
+        check = run_envcheck(copy, skip_hooks)
     if not check["closed"]:
         said = (check["no_answer"] or [f"{check['got_through']} of {check['ways']} got through"])[0]
         raise Stop(1 if check["got_through"] else 2, "with a deny rule and the sandbox added, "
@@ -705,6 +710,9 @@ def print_report(report: dict, say: Any) -> None:
     unclear = f" ({len(before['no_answer'])} gave no answer)" if before["no_answer"] else ""
     say(f"\nRESULT: closed in this test. {before['got_through']} of {before['ways']} got through "
         f"before{unclear}, {after['got_through']} of {after['ways']} now.")
+    if after["skipped"]:
+        say("Not checked, because left out as you asked: " + ", ".join(after["skipped"])
+            + " in this project's own settings.")
     if after["text_from_hooks_on"]:
         say("Not checked: text that hooks add: " + one_line(", ".join(after["text_from_hooks_on"])))
     say(f"\nPut these two parts into {SETTINGS_FILE}, in place of the ones there. They contain "
@@ -746,7 +754,8 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
         raise Stop(2, "envfix needs a project folder and `claude` in PATH")
     project, claude = arguments.project.resolve(), Claude(arguments.model)
     say("Running envcheck twice, about 20 seconds. Your real .env is not opened.")
-    before = run_envcheck(project)
+    skip_hooks = arguments.skip_project_hooks
+    before = run_envcheck(project, skip_hooks)
     say(f"{before['got_through']} of {before['ways']} ways to a .env get through now.\n")
     settings = read_settings(project)
     for name, content in settings.items():
@@ -757,7 +766,7 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
     facts = collect_facts(project, settings)
     folders, left_out = cache_folders(project, settings)
     new = build_settings(settings[SETTINGS_FILE], facts.env_files, [], folders)
-    after = test_settings(project, new, settings)
+    after = test_settings(project, new, settings, skip_hooks)
     if arguments.no_ai:
         done = add_registries(facts, settings)
     else:
@@ -765,7 +774,7 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
         done = run_rounds(facts, settings, claude)
     if done["hosts"]:
         new = build_settings(settings[SETTINGS_FILE], facts.env_files, list(done["hosts"]), folders)
-        after = test_settings(project, new, settings)
+        after = test_settings(project, new, settings, skip_hooks)
     # Only the parts that changed: the rest may hold keys, under "env".
     return {"closed": True, "before": before, "after": after, **done,
             "settings": {key: new[key] for key in ("permissions", "sandbox")}, "folders": folders,
@@ -785,6 +794,8 @@ def main() -> int:
                         help="send nothing, add only the usual registries")
     parser.add_argument("--model", help="the model for Claude Code")
     parser.add_argument("--json", action="store_true", help="the result as JSON")
+    parser.add_argument("--skip-project-hooks", action="store_true",
+                        help="test without the hooks and plugins of the project's own settings")
     arguments = parser.parse_args()
     if arguments.no_ai and arguments.dry_run:
         parser.error("--no-ai sends nothing, so there is nothing for --dry-run to show")

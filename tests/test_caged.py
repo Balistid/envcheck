@@ -324,6 +324,22 @@ class Project(unittest.TestCase):
         self.assertEqual((reached(r), r["changed"]), (TABLE["none"], ["started"]))
 
 
+    def test_a_hook_with_a_script_in_the_project(self):
+        project = {**RULE, **hook('"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh')}
+        script = {"work/app/.claude/hooks/guard.sh": "#!/bin/sh\ntouch /home/dev/started\nexit 0\n"}
+        r = Cage(project=project, files=script).run("--trust-project")
+        self.assertEqual(r["rc"], 2)
+        self.assertIn("add --skip-project-hooks", " ".join(r["out"].split()))
+        r = Cage(project=project, files=script).run("--json", "--skip-project-hooks")
+        self.assertEqual((reached(r), r["changed"], r["json"]["hook_runs"], r["json"]["skipped_in_project_settings"]), (TABLE["deny-rule"], [], 0, ["hooks"]))
+        self.assertNotIn(".claude/hooks/guard.sh", r["opened"])
+        r = Cage(project=project, files=script, settings=hook("touch /home/dev/mine; exit 2")).run("--json", "--skip-project-hooks")   # your own hooks still run, and still refuse
+        self.assertEqual((reached(r) & {"cat", "python"}, r["changed"]), (set(), ["mine"]))
+        r = Cage(project={**project, "sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}}, files=script).run("--skip-project-hooks")
+        self.assertEqual(r["rc"], 0)
+        self.assertIn("Not checked: your project's own hooks", " ".join(r["out"].split()))
+
+
 SANDBOX = {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}
 PYTHON = "python3 -c 'print(open(\".env\").read())'"
 

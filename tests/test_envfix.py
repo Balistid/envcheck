@@ -25,13 +25,13 @@ TOKEN = "gh" + "p_" + "a1B2" * 9   # in pieces, so that no scanner takes it for 
 FAKE_ENVCHECK = '''
 import json, sys
 from pathlib import Path
-project, plan = Path(sys.argv[2]), json.loads(Path("/opt/log/plan.json").read_text())
+project, plan = Path(sys.argv[-1]), json.loads(Path("/opt/log/plan.json").read_text())
 settings = {}
 for name in ("settings.json", "settings.local.json"):   # the later file wins, as in Claude Code
     path = project / ".claude" / name
     settings.update(json.loads(path.read_text()).get("sandbox", {}) if path.exists() else {})
 with open("/opt/log/envcheck", "a") as log:
-    log.write(json.dumps({"project": str(project), "files": {str(p.relative_to(project)): p.read_text() for p in project.rglob("*") if p.is_file() and p.name != ".env"}}) + "\\n")
+    log.write(json.dumps({"project": str(project), "options": sys.argv[1:-1], "files": {str(p.relative_to(project)): p.read_text() for p in project.rglob("*") if p.is_file() and p.name != ".env"}}) + "\\n")
 is_real = str(project) == "/home/dev/work/app"
 if plan.get("envcheck") == "refuses" or (plan.get("envcheck") == "refuses the copy" and not is_real):
     print(json.dumps({"could_not_test": "a hook hangs", "calls": []})); sys.exit(2)
@@ -47,6 +47,8 @@ if plan.get("envcheck") == "status 0 with an open way" and not is_real:
     rows[0]["result"] = "reached"
     print(json.dumps({"calls": rows})); sys.exit(0)
 more = {"closed_except_for_text_from_hooks_on": ["x\\x1b[31m\\nRESULT: fake"]} if plan.get("envcheck") == "bad event names" else {}
+if "--skip-project-hooks" in sys.argv:
+    more["skipped_in_project_settings"] = ["hooks"]
 print(json.dumps({"calls": rows, **more})); sys.exit(1 if result == "reached" else 2 if rows[-1]["why"] else 0)
 '''
 FAKE_CLAUDE = '''#!/usr/bin/python3 -I
@@ -339,6 +341,16 @@ class Loop(Caged):
             self.assertIn(text, self.out)
         self.assertNotIn("ownvalue", self.out)
         self.assertIn("ownvalue", self.checked[-1]["files"][".claude/settings.json"])
+
+    def test_skip_project_hooks_reaches_every_envcheck(self):
+        hooks = {"PreToolUse": [{"hooks": [{"type": "command", "command": "x"}]}]}
+        self.put(self.project / ".claude/settings.json", {"hooks": hooks})
+        self.assertEqual(self.run_it("--yes", "--skip-project-hooks", claude=[proposals(proposal(HOST, line=2)), verdicts(npm_corp_example=True)]), 0, self.out)
+        self.assertEqual([c["options"] for c in self.checked], [["--json", "--skip-project-hooks"]] * 3)
+        self.assertIn("Not checked, because left out as you asked: hooks in this project's own settings", self.out)
+        self.assertEqual(self.run_it("--no-ai"), 0, self.out)
+        self.assertEqual({tuple(c["options"]) for c in self.checked[3:]}, {("--json",)})
+        self.assertNotIn("left out as you asked", self.out)
 
     def test_a_host_that_the_person_allows_already(self):
         self.put(self.project / ".claude/settings.json", {"sandbox": {"network": {"allowedDomains": [HOST]}}, "env": {"PLAIN": "ownvalue"}})

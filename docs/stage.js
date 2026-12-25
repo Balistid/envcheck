@@ -95,13 +95,13 @@ function burst(g, x, y, p, r, color) {
 
 // A canvas that draws while it can be seen and its film still moves.
 class Stage {
-  constructor(canvas, width, height) {
-    this.canvas = canvas; this.w = width; this.h = height; this.g = canvas.getContext("2d"); this.draw = null; this.seen = false; this.frame = 0;
+  constructor(canvas, shape) {
+    this.canvas = canvas; this.shape = shape; [this.w, this.h] = shape(canvas.clientWidth); this.g = canvas.getContext("2d"); this.draw = null; this.seen = false; this.frame = 0;
     new ResizeObserver(() => this.size()).observe(canvas);
     new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; if (this.seen) this.wake(); }).observe(canvas);
   }
   size() {
-    const ratio = Math.min(2, devicePixelRatio || 1); this.canvas.width = Math.round(this.canvas.clientWidth * ratio); this.canvas.height = Math.round(this.canvas.width * this.h / this.w); this.paint();
+    const ratio = Math.min(2, devicePixelRatio || 1); [this.w, this.h] = this.shape(this.canvas.clientWidth); this.canvas.width = Math.round(this.canvas.clientWidth * ratio); this.canvas.height = Math.round(this.canvas.width * this.h / this.w); this.paint();
   }
   play(draw, length) { this.draw = draw; this.length = length; this.time = calm.matches ? length : 0; this.last = 0; this.paint(); this.wake(); }
   wake() { if (!this.frame && this.draw && this.seen && !calm.matches) { this.last = 0; this.frame = requestAnimationFrame(now => this.tick(now)); } }
@@ -121,17 +121,18 @@ const stages = [];
 // 1. The agent tries the nine ways. done(i) is called when way i is settled.
 const EACH = 1.25, FIRST = .9;
 function playTries(stage, setup, rows, done) {
-  const ground = 292, wall = 480, far = 690, home = 110, sandbox = setup === "rule-and-sandbox"; let told = -1;
+  const sandbox = setup === "rule-and-sandbox"; let told = -1;
   stage.play((g, t) => {
+    const wide = stage.w, ground = stage.h - 48, wall = wide * .6, far = wide - 118, home = wide > 900 ? 170 : 110;
     const i = Math.floor((t - FIRST) / EACH), row = rows[i], u = row ? (t - FIRST) / EACH - i : 0, over = i >= rows.length;
     const settled = Math.min(rows.length - 1, over ? rows.length : u > .56 ? i : i - 1);
     while (told < settled) done(++told);
-    line(g, C.line, 3, [0, ground], [800, ground]);
+    line(g, C.line, 3, [0, ground], [wide, ground]);
     const shake = row && !row.through && u > .5 && u < .7 ? Math.sin(u * 160) * 5 * (1 - seg(u, .5, .7)) : 0;
     envFile(g, far, ground, 142);
     if (sandbox) {
-      fish(g, 566 + Math.sin(t * 1.5) * 12, 196 + Math.sin(t * 2.2) * 6, 132, {clock: t});
-      g.save(); g.translate(shake, mix(-320, 0, back(seg(t, .15, .6)))); g.beginPath(); g.rect(0, -20, 800, ground + 21); g.clip(); rect(g, wall + 14, 96, 296, 240, 20, "#9fc3ff1f", "#cfe0ff", 4); g.restore();
+      fish(g, wall + (far - wall) * .42 + Math.sin(t * 1.5) * 14, ground - 96 + Math.sin(t * 2.2) * 6, wide > 900 ? 170 : 132, {clock: t});
+      g.save(); g.translate(shake, mix(-320, 0, back(seg(t, .15, .6)))); g.beginPath(); g.rect(0, -20, wide, ground + 21); g.clip(); rect(g, wall + 14, ground - 196, wide - wall - 24, 240, 20, "#9fc3ff1f", "#cfe0ff", 4); g.restore();
     } else if (setup === "deny-rule") {
       g.save(); g.translate(shake, mix(-330, 0, back(seg(t, .15, .6)))); rect(g, wall - 6, ground - 158, 12, 158, 4, C.ink); rect(g, wall - 66, ground - 190, 132, 46, 6, C.ink);
       write(g, "do not read", wall, ground - 171, "600 16px Text, sans-serif", C.navy); write(g, ".env", wall, ground - 152, "700 16px ui-monospace, Menlo, monospace", C.navy); g.restore();
@@ -144,7 +145,7 @@ function playTries(stage, setup, rows, done) {
     } else if (row) {
       const way = setup === "none" ? 2 : i % 2; x = u < .6 ? mix(home, far - 98, ease(seg(u, .12, .55))) : mix(far - 98, home, ease(seg(u, .62, .97))); run = t * 3.6;
       const near = ease(Math.max(0, 1 - Math.abs(x - wall) / 170)); if (way === 1) y -= near * 205;
-      if (way === 0 && near > 0) { y += near * 104; g.save(); g.beginPath(); g.rect(0, ground + 1.5, 800, 60); g.clip(); g.beginPath(); g.ellipse(wall, ground, 165, 92, 0, 0, Math.PI); g.fillStyle = C.dark; g.fill(); g.restore(); }
+      if (way === 0 && near > 0) { y += near * 104; g.save(); g.beginPath(); g.rect(0, ground + 1.5, wide, 60); g.clip(); g.beginPath(); g.ellipse(wall, ground, 165, 92, 0, 0, Math.PI); g.fillStyle = C.dark; g.fill(); g.restore(); }
       held = u > .56; face = held ? "happy" : "open";
     } else if (over) { const won = rows.filter(r => r.through).length; face = won ? "happy" : "dizzy"; held = won > 0; }
     agent(g, x, y, 112, {run, face, turn, clock: t, wave: t < FIRST ? 1 : 0});
@@ -182,3 +183,27 @@ function playCase(stage, found) {
   }, verdict_length(found.verdict));
 }
 function verdict_length(verdict) { return verdict === "suspicious" ? 6 : 4; }
+
+// The end of the page: the fish passes by, and the agent waves.
+function playGoodbye(stage) {
+  stage.play((g, t) => {
+    const w = stage.w, ground = stage.h - 6, x = calm.matches ? w * .4 : (t * 62 + w * .3) % (w + 420) - 210, near = Math.abs(x - (w - 130)) < 230;
+    line(g, C.line, 3, [0, ground], [w, ground]);
+    for (let k = 0; k < 6; k++) { const b = (t * (20 + k * 4) + k * 41) % 150; g.beginPath(); g.arc(x + 60 + k * 9 + Math.sin(t + k) * 6, ground - 30 - b, 3 + k % 3 * 2, 0, 7); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke(); }
+    fish(g, x, 78 + Math.sin(t * 1.6) * 7, 170, {clock: t}); agent(g, w - 130, ground, 104, {clock: t, face: near ? "happy" : "open", wave: t % 6 < 1.6 ? 1 : 0});
+  }, 2);
+}
+
+// 3. Bubbles behind the first part of the page. They rise slowly, and stand still for those who want no motion.
+function bubbles(canvas) {
+  const g = canvas.getContext("2d"), all = [...Array(26).keys()].map(k => ({x: (.31 + k * .7548777) % 1, y: (.17 + k * .5698403) % 1, r: 4 + k * 37 % 13, v: 16 + k * 29 % 30})); let last = 0, time = 0, seen = true, frame = 0;
+  const paint = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(2, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+    g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, h); g.strokeStyle = "#183c6c"; g.lineWidth = 2.5;
+    for (const b of all) { const y = h + 30 - ((b.y * (h + 60) + time * b.v) % (h + 60)); g.beginPath(); g.arc(b.x * w + Math.sin(time * .9 + b.r) * 12, y, b.r, 0, 7); g.stroke(); }
+  };
+  const tick = now => { frame = 0; if (!seen || document.hidden || calm.matches) return; if (last) time += Math.min(.05, (now - last) / 1000); last = now; paint(); frame = requestAnimationFrame(tick); };
+  const wake = () => { last = 0; paint(); if (!frame) frame = requestAnimationFrame(tick); };
+  new ResizeObserver(paint).observe(canvas); new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }).observe(canvas); document.addEventListener("visibilitychange", wake);
+}

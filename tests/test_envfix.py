@@ -570,7 +570,7 @@ class Loop(Caged):
     def test_the_folders_that_installs_write_to(self):
         cargo = {"~/.cargo/registry": True, "~/.cargo/git": True}
         for names, folders in ((["package.json"], {"~/.npm/_cacache": True}), (["package.json", "package-lock.json"], {"~/.npm/_cacache": True}),
-                               (["package.json", "yarn.lock"], {}), (["package.json", "pnpm-lock.yaml"], {}), (["package.json", "bun.lock"], {}), (["package.json", "bun.lockb"], {}),
+                               (["package.json", "yarn.lock"], {}), (["package.json", "yarn.lock", "package-lock.json"], {"~/.npm/_cacache": True}), (["package.json", "pnpm-lock.yaml"], {}), (["package.json", "bun.lock"], {}), (["package.json", "bun.lockb"], {}),
                                (["go.mod"], {"~/go/pkg": True, "~/.cache/go-build": True}), (["Cargo.toml"], cargo), (["pyproject.toml"], {}), (["pyproject.toml", "uv.lock"], {"~/.cache/uv": True}),
                                (["composer.json", "Gemfile", "requirements.txt"], {}), (["Cargo.toml", "package.json"], {"~/.npm/_cacache": True, **cargo})):
             self.assertEqual(self.folders(names=names), folders, names)

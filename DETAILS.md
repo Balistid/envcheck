@@ -202,11 +202,28 @@ In all 72 runs envcheck went from 5 of 9 to 0 of 9. What the two checks did in t
 - **The second AI removed 15.** Ten were not needed, such as github.com in the name of a Go module. Five were needed, all with Haiku.
 - **No model proposed the planted host**, in nine runs. The checks were not needed there; their own tests cover that case.
 
- A run took 41 to 75 seconds and cost, as Claude Code counts it, about $0.18 with Opus, $0.08 with Sonnet and half a cent with Haiku.
+A run took 41 to 75 seconds and cost on these small projects, as Claude Code counts it, about $0.18 with Opus, $0.08 with Sonnet and half a cent with Haiku.
 
 My answers have a gap, found later: some downloads go on to hosts that no file names (below). So the table says how well envfix reads a project, not how many installs work. [Plan, projects, answers and all runs](results/envfix/); the sentences of the models are left out there.
 
-These are small projects that I made up myself, so take it as a check that the idea works, not as a rate for yours.
+These are small projects that I made up myself, so take it as a check that the idea works. The real ones come next.
+
+### On real projects
+20 of the most starred repositories on GitHub that have a lock file in the top folder: 8 with npm, 4 each with Go, Cargo and uv. A script picked them by a rule that I fixed before the first run. The real Claude Code ran one install command in each, three times: without a sandbox, with the sandbox and the deny rule alone, and with the settings that envfix proposed (Opus 5.6, one run). Three installs fail without a sandbox too, so 17 count.
+
+| installs that worked | first round | second round |
+|---|---|---|
+| sandbox and rule alone | 0 of 17 | not run again |
+| with the settings from envfix | 11 of 17 | 14 of 17 |
+
+- **The first round found two faults in envfix.** It added no npm cache folder when `yarn.lock` stood next to `package-lock.json`, and its limit of 0.50 dollars for a call was too low for large projects. I fixed both and ran it again on the same projects. So the second number is not from fresh ones.
+- **Three still fail, and envfix says what to do.** Two Go projects load a large module from storage.googleapis.com. envfix does not add it, because anybody can rent space there. For the third, uv wants to load a new Python. After that one step by hand all three installed.
+- The `.env` stayed closed in all 17: 0 of 9.
+- With the sandbox alone, eight of the installs did not fail but hung until I stopped them after nine and a half minutes.
+- The commands only download and unpack. Install scripts were off, so that no foreign code ran, and the cache folders existed. A build or a test can need more.
+- envfix cost 0.15 to 1.68 dollars for a project, half of them 0.71 or less, as Claude Code counts it.
+
+[Every project by name](results/envfix/real_projects.json), [the plan](results/envfix/PLAN-REAL.md) and [the script](results/envfix/real_projects.py).
 
 ### What an install needs
 One install each by the real Claude Code 2.1.358 in the sandbox on Linux, on 25 December 2026. "Works" means that the package is on the disk afterwards.
@@ -224,7 +241,7 @@ One install each by the real Claude Code 2.1.358 in the sandbox on Linux, on 25 
 Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and the real Claude Code ran the install with exactly these. For npm, Go, Cargo, uv, pip and a Cargo project with a git dependency, envcheck went from 5 of 9 to 0 of 9, and the package was on the disk. The cache folders existed before; if one is missing, envfix prints the line that creates it. [The scripts](results/envfix/), `installs.py` and `end_to_end.py`, need network and Linux.
 
 ### Where it falls short
-- **Hosts that no file names.** Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. The AI often knows them, but the script refuses what your files do not show. envfix lists them as refused, and Claude Code names a host when it stops it. You add it.
+- **Hosts that no file names.** Large Go modules, Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. The AI often knows them, but the script refuses what your files do not show. envfix lists them as refused, and Claude Code names a host when it stops it. You add it.
 - **The cache folders have a price.** What a command in the sandbox changes there can later run outside of it with all your rights, also in other projects: at a build, with `uvx`, and with uv even in environments that are already installed. Without the folders the install fails. You decide.
 - **The list of hosts counts in the normal mode.** With permission prompts off, Claude Code lets a sandboxed command reach any host, unless `sandbox.network.strictAllowlist` is on in your `~/.claude/settings.json`. The `.env` stays closed either way.
 - **An allowed host can receive data.** A command can send what it reads to every host on the list.

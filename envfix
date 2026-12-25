@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, Optional
 
 ENVCHECK = Path(__file__).resolve().parent / "envcheck"
-WAYS, ROUNDS, DOLLARS_PER_CALL = 9, 3, "0.50"   # nine ways are what envcheck tries
+WAYS, ROUNDS, DOLLARS_PER_CALL = 9, 3, "2.00"   # nine ways are what envcheck tries
 SECONDS_FOR_ENVCHECK, SECONDS_FOR_CLAUDE = 120, 180
 BYTES_PER_FILE, BYTES_IN_TOTAL = 40_000, 120_000
 MANIFESTS = ("package.json", "pyproject.toml", "requirements*.txt", "Makefile", "justfile",
@@ -61,6 +61,7 @@ REGISTRIES = {
 GO_BUILD = "~/Library/Caches/go-build" if sys.platform == "darwin" else "~/.cache/go-build"
 CACHES = {"package.json": ("~/.npm/_cacache",), "go.mod": ("~/go/pkg", GO_BUILD),
           "Cargo.toml": ("~/.cargo/registry", "~/.cargo/git"), "pyproject.toml": ("~/.cache/uv",)}
+NPM_LOCKS = {"package-lock.json", "npm-shrinkwrap.json"}   # with one of these npm is used too
 NOT_NPM = {"pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"}
 OUTSIDE = ("/", "~", "..")       # how a path begins that leaves the project
 FAILS = "The install will fail in the sandbox."
@@ -347,7 +348,7 @@ def is_named(host: str, entries: list) -> bool:
 def cache_folders(project: Path, settings: dict) -> tuple:
     """The folders of CACHES that the names of the project's files ask for, and the denied ones."""
     names, folders, left_out = {path.name for path in project.iterdir()}, {}, {}
-    used = {"package.json": not names & NOT_NPM, "pyproject.toml": "uv.lock" in names}
+    used = {"package.json": not names & NOT_NPM or bool(names & NPM_LOCKS), "pyproject.toml": "uv.lock" in names}
     for manifest in sorted(name for name in names & CACHES.keys() if used.get(name, True)):
         for folder in CACHES[manifest]:
             path, denied = Path(folder).expanduser(), who_denies(folder, project, settings)
@@ -653,6 +654,9 @@ WHAT WILL STILL NOT WORK, AND WHAT TO KNOW
   know: pnpm, Bun, Bundler and others. To allow one, use sandbox.filesystem.allowWrite.
 - Hosts that stand in no file, or behind a redirect, such as api.github.com and codeload.github.com
   for Composer. Claude Code names a host when it stops it.
+- Large Go modules come from storage.googleapis.com. It is not added, because anybody can rent
+  space there. If `go mod download` is stopped there, add it by hand or download outside.
+- uv cannot load a new Python in the sandbox. Run `uv python install` in the project, outside.
 - Logins in files that the sandbox hides, such as ~/.ssh, and Docker and servers on localhost.
 - envfix read no settings of an organization and tried no install: ask Claude to run the install.
 - A command can send what it reads to every host on the list. Remove those that you do not need."""

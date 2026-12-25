@@ -51,7 +51,9 @@ python3 envcheck/envfix path/to/your/project
 
 It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file. It is tested on Linux only. With permission prompts off, Claude Code [does not hold a command to the list of hosts](DETAILS.md#where-it-falls-short); the `.env` stays closed all the same.
 
-On eight made-up projects, three runs each, Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for and let in none of the 16 others. With its settings, real installs with npm, Go, Cargo, uv and pip worked. [How I tested it, and where it falls short](DETAILS.md#envfix).
+On eight made-up projects, three runs each, Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for and let in none of the 16 others. 
+
+Then I tried it on real ones: 20 of the most starred projects on GitHub, among them Playwright, Deno and Tauri. For 17 of them the install works without a sandbox. With the sandbox alone none installed. With the settings from envfix 14 did, and the other three after the step by hand that it names. [How I tested it, and where it falls short](DETAILS.md#envfix).
 
 ## How it works
 envcheck starts the real Claude Code and points it to a small server inside the script. The server answers like the model would and asks for the nine commands, one after another. If a made-up key comes back in the next request, that way is open.

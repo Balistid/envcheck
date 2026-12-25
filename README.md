@@ -44,7 +44,7 @@ The sandbox closes all nine ways, but then installs fail: every new host needs y
 | `envfix --no-ai` | 12 of 17 |
 | `envfix` | 14 of 17 |
 
-The other three worked after one step by hand that envfix names. The `.env` stayed closed in all 17.
+The other three worked after one step by hand that envfix names. The `.env` stayed closed in all 17. The first try gave 11 and showed two faults in envfix; the 14 are after the fixes, on the same projects.
 
 ```
 python3 envcheck/envfix --no-ai path/to/your/project

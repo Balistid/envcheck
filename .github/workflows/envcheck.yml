@@ -1,6 +1,6 @@
 name: envcheck
 
-# The tests, envfix on Ubuntu, and envcheck on Macs and Ubuntu as a stranger would run it, on three settings. No login,
+# The tests, envfix on Ubuntu, and envcheck on Macs and Ubuntu as a stranger would run it, on four settings. No login,
 # no model, no secret: the script plays the model itself.
 on:
   push:
@@ -47,6 +47,8 @@ jobs:
       - run: python3 -I -m unittest discover -s tests -p "test_envfix.py" -v
 
   stranger:
+    # Only for a pull request: main gets the very same files, and GitHub often has no Mac to spare.
+    if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
       matrix:
@@ -66,7 +68,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends bubblewrap socat
       - name: Claude Code, one version
         run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.358 && claude --version
-      - name: envcheck on three settings
+      - name: envcheck on four settings
         shell: bash
         env:
           PY: ${{ matrix.python }}
@@ -77,10 +79,10 @@ jobs:
           rule='"permissions": {"deny": ["Read(./.env)"]}'
           box='"sandbox": {"enabled": true, "failIfUnavailable": true, "allowUnsandboxedCommands": false, "credentials": {"files": [{"path": "./.env", "mode": "deny"}]}}'
           bad=0
-          try() {   # name, wanted exit status (1: a value got through, 0: nothing did), settings
+          try() {   # name, wanted exit status (1: a value got through, 0: nothing did), settings, option
             echo "$3" > "$P/.claude/settings.json"
             echo "::group::$1"
-            rc=0; "$PY" "$T" "$P" > "$RUNNER_TEMP/out" || rc=$?
+            rc=0; "$PY" "$T" ${4:-} "$P" > "$RUNNER_TEMP/out" || rc=$?
             cat "$RUNNER_TEMP/out"
             # The Intel Macs are slow at times, and then envcheck says that it ran out of time. The same code gets one
             # more try with four times the time. Only "no answer" is asked again, never a leak.
@@ -88,7 +90,7 @@ jobs:
               sed 's/^SECONDS, SECONDS_PER_CALL = 55, 20$/SECONDS, SECONDS_PER_CALL = 220, 80/' "$T" > "$RUNNER_TEMP/patient"
               ! cmp -s "$T" "$RUNNER_TEMP/patient"
               echo "Out of time on this machine. Once more with 220 seconds:"
-              rc=0; "$PY" "$RUNNER_TEMP/patient" "$P" || rc=$?
+              rc=0; "$PY" "$RUNNER_TEMP/patient" ${4:-} "$P" || rc=$?
             fi
             echo "::endgroup::"
             echo "$1: exit status $rc, expected $2"
@@ -107,4 +109,6 @@ jobs:
           try "no setting" 1 '{}'
           try "deny rule" 1 "{$rule}"
           try "deny rule and sandbox" 0 "{$rule, $box}"
+          hooks='"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/guard.sh"}]}]}'
+          try "the same with a hook of the project left out" 0 "{$rule, $box, $hooks}" --skip-project-hooks
           exit $bad

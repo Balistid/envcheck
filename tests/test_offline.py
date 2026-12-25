@@ -132,7 +132,7 @@ class WhatStopsTheTest(Offline):
 
     def test_skip_project_hooks(self):
         starts = {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "x"}]}]}, "env": {"NODE_OPTIONS": "x", "PATH": "x"}, "enabledPlugins": {"a@b": True, "c@d": False},
-                  "statusLine": {"command": "x"}, "extraKnownMarketplaces": {}, "apiKeyHelper": "x"}
+                  "statusLine": {"type": "command", "command": "x"}, "extraKnownMarketplaces": {}, "apiKeyHelper": "x"}
         kept = {**deny("Read(./.env)"), "sandbox": STRICT}
         for where, file in (("project", E.PROJECT_FILE), ("local", E.LOCAL_FILE)):
             self.refuses("To test without them, add --skip-project-hooks", **{where: {**kept, **starts}})
@@ -146,10 +146,22 @@ class WhatStopsTheTest(Offline):
                     self.setup(**{where: {**starts, **other}})
                 self.assertNotIn("--skip-project-hooks", str(e.exception))   # do not send anybody from one refusal to the next
             self.refuses("CLAUDE_CODE_SIMPLE is set", **{where: {"env": {"CLAUDE_CODE_SIMPLE": "1"}}}, skip=True)
+            for key, value in shapes.WRONG_TO_SKIP:
+                self.refuses(f"{key} in {file} has a form that envcheck does not know", **{where: shapes.settings(key, value)}, skip=True)
+            for key, value in shapes.RIGHT_TO_SKIP:
+                self.setup(**{where: shapes.settings(key, value)}, skip=True)
+            for useless in ({"env": {"CLAUDE_CODE_SIMPLE": "1"}}, {"enabledPlugins": {"x@skills-dir": True}}, {"hooks": {"PreToolUse": {"a": 1}}}):
+                with self.assertRaises(E.CannotTest) as e:
+                    self.setup(**{where: {**starts, **useless}})
+                self.assertNotIn("--skip-project-hooks", str(e.exception))
             self.setup(**{where: {}})
         yours = {"hooks": starts["hooks"], "enabledPlugins": {"a@b": True}}
         s = self.setup(user=yours, project=kept, skip=True)
         self.assertEqual((s.files[E.USER_FILE], s.skipped), (yours, []))
+        s = self.setup(user=yours, project={"enabledPlugins": {"a@b": False}}, local={"enabledPlugins": {"a@b": True}}, skip=True)
+        self.assertEqual((s.files[E.PROJECT_FILE], s.files[E.LOCAL_FILE]), ({}, {}))    # it is on in your project, so it stays on
+        s = self.setup(user=yours, project={"enabledPlugins": {"a@b": True}}, local={"enabledPlugins": {"a@b": False}}, skip=True)
+        self.assertEqual(s.files[E.LOCAL_FILE], {"enabledPlugins": {"a@b": False}})
 
     def test_switches(self):
         for name in ("CLAUDE_CODE_SIMPLE", "CLAUDE_CODE_SAFE_MODE", "CLAUDE_ENV_FILE", "CLAUDE_CODE_PLUGIN_DIRS"):

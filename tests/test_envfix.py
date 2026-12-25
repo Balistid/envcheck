@@ -584,7 +584,7 @@ class Loop(Caged):
         self.assertIn("~/.cargo/registry Cargo.toml: its cache It is there.", part)
         self.assertIn("~/.cargo/git Cargo.toml: its cache Missing. First run this, outside of the sandbox: mkdir -p ~/.cargo/git", part)
         self.assertNotIn("mkdir -p ~/.cargo/registry", self.out)
-        self.assertIn("a command in the sandbox can change what lies there, and a later install or build outside of it may use that", part)
+        self.assertIn("What a command changes there can later run outside the sandbox with all your rights, also in other projects: at a build, with uvx, and with uv even in environments that are already installed. Take a folder out if you do not want that; then the install fails inside.", part)
         self.assertFalse((self.home / ".cargo/git").exists())
 
     def test_what_the_person_forbids_to_write_is_not_added(self):
@@ -597,11 +597,63 @@ class Loop(Caged):
                 if own not in (["../../.npm"], ["../.npm"]) or (own == ["../../.npm"]) == (path.parent.parent == self.project):
                     self.assertEqual(self.folders(names=["package.json"]), {}, (own, path))
                 path.unlink()
-        for rule, folders in (("Edit(~/.npm/**)", {}), ("Edit(//home/dev/.npm)", {}), ("Edit(/**)", {"~/.npm/_cacache": True}), ("Read(~/.npm)", {"~/.npm/_cacache": True})):
+        for rule, folders in (("Edit(~/.npm/**)", {}), ("Edit(//home/dev/.npm)", {}), ("Edit(/**)", {"~/.npm/_cacache": True})):
             self.put(self.project / ".claude/settings.json", {"permissions": {"deny": [rule]}})
             self.assertEqual(self.folders(names=["package.json"]), folders, rule)
         self.put(self.project / ".claude/settings.json", {"sandbox": {"filesystem": {"denyWrite": ["~/.npmrc", "~/.npm/_cacache/x", "./.npm"]}}})
         self.assertEqual(self.folders(names=["package.json"]), {"~/.npm/_cacache": True})
+
+    def test_no_folder_that_the_person_denies_becomes_open(self):
+        def write(key, entry):
+            return {"sandbox": {"filesystem": {key: [entry]}}}
+
+        def rule(text):
+            return {"permissions": {"deny": [text]}}
+        files = (self.project / ".claude/settings.json", self.project / ".claude/settings.local.json", self.home / ".claude/settings.json")
+        denied = ["~/", "~", "~/go", "~/go/", "~/go/**", "~/go/*", "~/go/pkg/*", "~/go/pkg/**/*", "/home/dev/go", "//home/dev/go", "/home/*/go/pkg", "/", "/**", "~/g*"]
+        ways = [write(key, entry) for key in ("denyRead", "denyWrite") for entry in denied]
+        ways += [rule(f"{tool}({entry})") for tool in ("Read", "Edit", "Write") for entry in ("~/go/**", "~/go/pkg/*", "~/**", "//home/dev/go/**", "//**", "~/go")]
+        ways += [rule("Read"), rule("Edit(*)"), rule("Read(~/g*/**/\n/../**)"), rule("Read(~/go/pkg/mod/private/**)"), write("denyRead", "~/go/pkg/mod"), {"sandbox": {"credentials": {"files": [{"path": "~/go", "mode": "deny"}]}}}]
+        for number, own in enumerate(ways):
+            path = files[number % 3]   # each way in one of the three files, and the first below in all
+            self.put(path, own)
+            self.assertNotIn("~/go/pkg", self.folders(names=["go.mod"]), (own, path))
+            self.assertIn("~/go/pkg", self.report["folders_left_out"], (own, path))
+            path.unlink()
+        for path, name in zip(files, (".claude/settings.json", ".claude/settings.local.json", "~/.claude/settings.json")):
+            self.put(path, write("denyRead", "~/go"))
+            self.assertEqual(self.folders(names=["go.mod"]), {"~/.cache/go-build": True})
+            self.assertEqual(self.report["folders_left_out"]["~/go/pkg"]["why"], f'Not added, because of denyRead "~/go" in {name}. The install will fail in the sandbox.')
+            path.unlink()
+
+    def test_a_deny_for_something_else_keeps_the_folder(self):
+        for rule in ("Read(./.env)", "Read(.env)", "Read(**/.env)", "Read(//**/.env)", "Read(~/**/.env)", "Read(/go/**)", "Edit(/**)", "Read(./**)", "Read(~/.ssh/**)", "Read(~/gopher)", "Bash(go *)", "Edit(~/go/pkg/x)"):
+            self.put(self.project / ".claude/settings.json", {"permissions": {"deny": [rule]}, "sandbox": {"filesystem": {"denyRead": ["~/.ssh", "./secret"]}}})
+            self.assertEqual(self.folders(names=["go.mod"]), {"~/go/pkg": True, "~/.cache/go-build": True}, rule)
+            self.assertEqual(self.report["folders_left_out"], {})
+
+    def test_the_screen_names_a_folder_that_is_left_out(self):
+        self.put(self.project / ".claude/settings.json", {"permissions": {"deny": ["Read(~/.npm/**)"]}})
+        self.assertEqual(self.run_it("--yes", claude=[proposals()]), 0)
+        self.assertIn('FOLDERS LEFT OUT, because your settings deny them ~/.npm/_cacache package.json: its cache Not added, because of "Read(~/.npm/**)" in .claude/settings.json. The install will fail in the sandbox.', self.out)
+        self.assertNotIn("mkdir", self.out)
+
+    def test_a_cache_folder_that_is_a_link(self):
+        (self.home / "elsewhere").mkdir()
+        (self.home / ".npm").mkdir()
+        (self.home / ".npm/_cacache").symlink_to("../elsewhere")
+        self.assertEqual(self.run_it("--yes", claude=[proposals()]), 0)
+        self.assertIn("~/.npm/_cacache package.json: its cache It is a link, and Claude Code lets nothing be written there. The install will fail in the sandbox.", self.out)
+        self.assertNotIn("It is there.", self.out)
+
+    def test_rules_that_open_writes_elsewhere_are_named(self):
+        out = ["Edit(~/bin/**)", "Write(//srv/x)", "Edit(../other/**)", "Edit(a/../../b)", "Edit(~/a\nb)"]
+        own = {"permissions": {"allow": [*out, "Edit(./src/**)", "Edit(src/**)", "Write(/docs/**)", "Edit", "Read(~/x)"], "additionalDirectories": ["../docs/", "/srv/y", "~/z", "./sub", "sub"]}}
+        self.put(self.project / ".claude/settings.json", own)
+        self.put(self.home / ".claude/settings.json", {"permissions": {"allow": ["Edit(/x)", "Edit(./y)"]}})
+        self.assertEqual(self.run_it("--yes", "--json", claude=[proposals()]), 0)
+        self.assertEqual(self.report["already_there"], [*(f'{json.dumps(rule)} in .claude/settings.json' for rule in out), *(f'additionalDirectories: "{path}" in .claude/settings.json' for path in ("../docs/", "/srv/y", "~/z")),
+                                                        '"Edit(/x)" in ~/.claude/settings.json'])
 
     def test_the_own_folders_stay_and_add_nothing_to_the_table(self):
         own = ["/srv/x", "~/.ssh; rm -rf ~"]

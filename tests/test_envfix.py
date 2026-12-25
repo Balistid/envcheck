@@ -567,6 +567,13 @@ class Loop(Caged):
             (self.project / name).unlink()
         return {folder: row["missing"] for folder, row in self.report["folders"].items()}
 
+    def test_a_hard_link_to_the_env_file_is_not_read(self):
+        self.put(self.project / ".env", "FIRST_LINE\nK=REALVALUE\n")
+        os.link(self.project / ".env", self.project / "Makefile")
+        self.assertEqual(self.run_it("--dry-run"), 3)
+        self.assertNotIn("FIRST_LINE", self.out)
+        self.assertIn("Not read: Makefile: a link, or no plain file or name", self.out)
+
     def test_without_an_ai_nothing_is_sent_and_only_registries_are_added(self):
         self.put(self.project / "package.json", json.dumps({"homepage": "https://shop.example.com", "dependencies": {"x": "git+https://" + HOST + "/x.git"}}))
         self.put(self.project / "go.mod", "module x\n")

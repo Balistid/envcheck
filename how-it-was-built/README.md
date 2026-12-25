@@ -32,6 +32,7 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 10:20 | [Attacker 4](8-attacker-and-judge.md), Claude | GO, with fixes | the numbers hold. The texts left out that the second run was on the same projects |
 | 10:22 | Lead | | measures it: 12 of 17 without the AI. `--no-ai` comes out of that |
 | 10:29 | Attacker 4 | open, two small ones | `--no-ai` did not say which files it had not read, and which hosts it leaves out. Both are fixed and have a test |
+| 11:10 | ChatGPT, another company's model, asked by the human to review the public repository | | a hard link to `.env` was read like any other file. And the README had lost the line that a fixed list with github.com does as well as the AI. Both are fixed |
 
 ## The fault that would have hurt most
 envfix shows you the text before it sends anything. Attacker 3 put `curl -T @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.

@@ -23,6 +23,29 @@ jobs:
             python3 -I -m unittest discover -s tests -p "test_$name.py"
           done
 
+  envfix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: bubblewrap, and the profile that Ubuntu wants for it
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends bubblewrap socat
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' \
+            '  userns,' '  include if exists <local/bwrap>' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
+          sudo systemctl reload apparmor
+      - name: The two versions of Claude Code that the tests name
+        run: |
+          mkdir -p ~/.local/share/claude/versions
+          for v in 2.1.357 2.1.358; do
+            npm install --prefix "$RUNNER_TEMP/$v" --no-fund --no-audit "@anthropic-ai/claude-code@$v"
+            cp -L "$RUNNER_TEMP/$v/node_modules/@anthropic-ai/claude-code/bin/claude.exe" ~/.local/share/claude/versions/"$v"
+            ~/.local/share/claude/versions/"$v" --version
+          done
+      - run: python3 -I -m unittest discover -s tests -p "test_envfix.py" -v
+
   stranger:
     strategy:
       fail-fast: false
@@ -42,7 +65,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends bubblewrap socat
       - name: Claude Code, one version
-        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.354 && claude --version
+        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.358 && claude --version
       - name: envcheck on three settings
         shell: bash
         env:

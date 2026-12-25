@@ -62,16 +62,21 @@ GO_BUILD = "~/Library/Caches/go-build" if sys.platform == "darwin" else "~/.cach
 CACHES = {"package.json": ("~/.npm/_cacache",), "go.mod": ("~/go/pkg", GO_BUILD),
           "Cargo.toml": ("~/.cargo/registry", "~/.cargo/git"), "pyproject.toml": ("~/.cache/uv",)}
 NOT_NPM = {"pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"}
+OUTSIDE = ("/", "~", "..")       # how a path begins that leaves the project
+FAILS = "The install will fail in the sandbox."
 MISSING = "Missing. First run this, outside of the sandbox:\n      mkdir -p "
-FOLDERS_ADDED = """FOLDERS ADDED, so that installs can write their cache. The price: a command in
-the sandbox can change what lies there, and a later install or build outside of it may use that. If
-you do not want this, take the folder out; then the install fails inside the sandbox."""
+FOLDERS_ADDED = """FOLDERS ADDED, so that installs can write their cache. What a command changes
+there can later run outside the sandbox with all your rights, also in other projects: at a build,
+with uvx, and with uv even in environments that are already installed. Take a folder out if you do
+not want that; then the install fails inside."""
 SETTINGS_FILE, LOCAL_FILE = ".claude/settings.json", ".claude/settings.local.json"
 USER_FILE = "~/.claude/settings.json"
 ALLOWED, DENIED = "sandbox.network.allowedDomains", "sandbox.network.deniedDomains"
-WRITABLE, READ_ONLY = "sandbox.filesystem.allowWrite", "sandbox.filesystem.denyWrite"
-LISTS = ("permissions.allow", "permissions.deny", "sandbox.excludedCommands",
-         "sandbox.credentials.files", ALLOWED, DENIED, WRITABLE, READ_ONLY)
+WRITABLE = "sandbox.filesystem.allowWrite"
+NOT_READ, NOT_WRITTEN = "sandbox.filesystem.denyRead", "sandbox.filesystem.denyWrite"
+LISTS = ("permissions.allow", "permissions.deny", "permissions.additionalDirectories",
+         "sandbox.excludedCommands", "sandbox.credentials.files", ALLOWED, DENIED, WRITABLE,
+         NOT_READ, NOT_WRITTEN)
 SKIPPED = {"node_modules", ".git", ".hg", ".venv", "venv", "vendor", ".tox", "__pycache__"}
 MOST_FOLDERS, MOST_NAMES = 5000, 20     # both for the search for env files below the top folder
 # These two are envcheck's own; a test compares them.
@@ -339,32 +344,59 @@ def is_named(host: str, entries: list) -> bool:
 
 # === 3. The settings, built here and not by the AI ================================================
 
-def cache_folders(project: Path, settings: dict) -> dict:
-    """The folders of CACHES that this project needs. Only the names of its files count."""
-    names, folders = {path.name for path in project.iterdir()}, {}
+def cache_folders(project: Path, settings: dict) -> tuple:
+    """The folders of CACHES that the names of the project's files ask for, and the denied ones."""
+    names, folders, left_out = {path.name for path in project.iterdir()}, {}, {}
     used = {"package.json": not names & NOT_NPM, "pyproject.toml": "uv.lock" in names}
     for manifest in sorted(name for name in names & CACHES.keys() if used.get(name, True)):
         for folder in CACHES[manifest]:
-            path = Path(folder).expanduser()
-            if not is_read_only(path, project, settings):
-                folders[folder] = {"file": manifest, "text": "its cache",
-                                   "missing": not path.is_dir(),
-                                   "why": "It is there." if path.is_dir() else MISSING + folder}
-    return folders
+            path, denied = Path(folder).expanduser(), who_denies(folder, project, settings)
+            why = "It is there." if path.is_dir() else MISSING + folder
+            if path.is_symlink():
+                why = f"It is a link, and Claude Code lets nothing be written there. {FAILS}"
+            if denied:
+                why = f"Not added, because of {denied}. {FAILS}"
+            (left_out if denied else folders)[folder] = {
+                "file": manifest, "text": "its cache", "why": why, "missing": MISSING in why}
+    return folders, left_out
 
 
-def is_read_only(path: Path, project: Path, settings: dict) -> bool:
-    """Whether your settings forbid to write there. In rules for Edit, /x lies in the project."""
-    places = {str(place) for start in (path, path.resolve()) for place in (start, *start.parents)}
-    forbidden: list = []
+def who_denies(folder: str, project: Path, settings: dict) -> str:
+    """The entry that forbids to read or write there, or "". What Claude Code lets a command write
+    it lets it read too, also below a folder that is denied. In doubt an entry counts."""
+    own = [os.path.expanduser(folder), os.path.realpath(os.path.expanduser(folder))]
+    around = {str(place) for start in own for place in (start, *Path(start).parents)}
     for name, content in settings.items():
-        base = Path.home() / ".claude" if name == USER_FILE else project
-        rules = [rule[5:-1] for rule in part(content, "permissions.deny") if rule[:5] == "Edit("]
-        for entry in part(content, READ_ONLY) + [re.sub(r"^/(?!/)", "./", rule) for rule in rules]:
-            entry = os.path.expanduser(re.sub(r"/\*\*/?$", "/", entry))
-            full = os.path.normpath(os.path.join(base, entry))
-            forbidden += [full, os.path.realpath(full)]
-    return any(fnmatch.filter(places, pattern) for pattern in forbidden)
+        bases = [project, Path.home() / ".claude"] if name == USER_FILE else [project]
+        for shown, entry, is_read in denied_paths(name, content):
+            for base in bases:
+                full = os.path.normpath(os.path.join(base, os.path.expanduser(entry)))
+                full = "/" + re.sub(r"(/\*+)+$", "", full).strip("/")
+                for pattern in (full, os.path.realpath(full)):
+                    start = re.split(r"[*?[]", pattern)[0]
+                    is_below = is_read and start.startswith(tuple(f"{place}/" for place in own))
+                    if is_below or fnmatch.filter(around, pattern):
+                        return one_line(f"{shown} in {name}")
+    return ""
+
+
+def denied_paths(name: str, content: dict) -> list:
+    """What one settings file denies: how to show it, the path, and whether it denies to read."""
+    found = [(f"{place.split('.')[-1]} {json.dumps(path)}", path, place == NOT_READ)
+             for place in (NOT_READ, NOT_WRITTEN) for path in part(content, place)]
+    found += [(f"credentials.files {json.dumps(entry['path'])}", entry["path"], True)
+              for entry in part(content, "sandbox.credentials.files")]
+    for rule in part(content, "permissions.deny"):
+        parts = re.fullmatch(r"(?s)(Read|Edit|Write)(?:\((.*)\))?", rule)
+        if parts:
+            path = "/" if parts[2] in (None, "*") else in_project(parts[2], name)
+            found.append((json.dumps(rule), path, parts[1] == "Read"))
+    return found
+
+
+def in_project(path: str, name: str) -> str:
+    """In a rule /x lies in the project, or in ~/.claude if the rule stands there. //x does not."""
+    return re.sub("^/(?!/)", "~/.claude/" if name == USER_FILE else "./", path)
 
 
 def already_there(settings: dict) -> list:
@@ -376,8 +408,14 @@ def already_there(settings: dict) -> list:
             if value and not key.startswith(("deny", "denied", "strict")):
                 entries = value if isinstance(value, list) else [value]
                 found += [f"{key}: {json.dumps(entry)} in {name}" for entry in entries]
-        found += [f"{json.dumps(rule)} in {name}" for rule in part(content, "permissions.allow")
-                  if rule.startswith("WebFetch")]
+        for rule in part(content, "permissions.allow"):
+            writes = re.fullmatch(r"(?s)(?:Edit|Write)\((.*)\)", rule)
+            path = in_project(writes[1], name) if writes else ""
+            if rule.startswith("WebFetch") or os.path.normpath(path).startswith(OUTSIDE):
+                found.append(f"{json.dumps(rule)} in {name}")
+        more = part(content, "permissions.additionalDirectories")
+        found += [f"additionalDirectories: {json.dumps(path)} in {name}" for path in more
+                  if os.path.normpath(path).startswith(OUTSIDE)]
     return [one_line(entry) for entry in found]
 
 
@@ -653,6 +691,7 @@ def print_report(report: dict, say: Any) -> None:
         f"yours.\nKeep the rest of the file.\n\n{json.dumps(report['settings'], indent=2)}")
     for key, title in (("hosts", "HOSTS ADDED TO THESE SETTINGS, with the AI's reason"),
                        ("folders", FOLDERS_ADDED),
+                       ("folders_left_out", "FOLDERS LEFT OUT, because your settings deny them"),
                        ("in_doubt", "IN DOUBT, not in the settings, with the reviewer's reason"),
                        ("refused", "REFUSED by the referee")):
         if report[key]:
@@ -690,7 +729,7 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
                           "those commands outside the sandbox, where they can read .env, and "
                           "envcheck does not try them. Empty that list and run envfix again")
     facts = collect_facts(project, settings)
-    folders = cache_folders(project, settings)
+    folders, left_out = cache_folders(project, settings)
     new = build_settings(settings[SETTINGS_FILE], facts.env_files, [], folders)
     after = test_settings(project, new, settings)
     get_consent(facts, arguments, say)
@@ -701,8 +740,9 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
     # Only the parts that changed: the rest may hold keys, under "env".
     return {"closed": True, "before": before, "after": after, **done,
             "settings": {key: new[key] for key in ("permissions", "sandbox")}, "folders": folders,
-            "already_there": already_there(settings), "cost_usd": round(claude.cost, 4),
-            "calls": claude.calls, "not_covered": facts.not_covered, "not_read": facts.not_read}
+            "folders_left_out": left_out, "already_there": already_there(settings),
+            "cost_usd": round(claude.cost, 4), "calls": claude.calls,
+            "not_covered": facts.not_covered, "not_read": facts.not_read}
 
 
 def main() -> int:

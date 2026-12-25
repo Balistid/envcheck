@@ -65,7 +65,7 @@ def why_runs() -> list:
 
 
 def main() -> None:
-    data = {"tries": tries(), "project": project(), "why": why_runs(), "models": json.loads((HERE / "models.json").read_text())}
+    data = {"tries": tries(), "project": project(), "why": why_runs()}
     page = (HERE / "page.html").read_text()
     assert page.count("/*DATA*/") == 1
     (HERE / "index.html").write_text(page.replace("/*DATA*/", "const DATA = " + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + ";"))

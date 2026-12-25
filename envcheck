@@ -168,8 +168,8 @@ COMMANDS_FOR_KEYS = ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "g
 NOT_COPIED = {*COMMANDS_FOR_KEYS, "forceLoginMethod", "forceLoginOrgUUID", "policyHelper",
               "extraKnownMarketplaces", "additionalMarketplaces"}
 # In a project's own settings these start no program. Anything else needs --trust-project.
-STARTS_NOTHING = {"$schema", "permissions", "sandbox", "model", "language", "outputStyle",
-                  "attribution", "includeCoAuthoredBy", "cleanupPeriodDays"}
+STARTS_NOTHING = {"$schema", "$comment", "_comment", "permissions", "sandbox", "model", "language",
+                  "outputStyle", "attribution", "includeCoAuthoredBy", "cleanupPeriodDays"}
 # What --skip-project-hooks leaves out of them. Everything else there still needs --trust-project.
 SKIPPED_IN_PROJECT = {"hooks", "enabledPlugins", "statusLine", "env", *NOT_COPIED}
 STARTS_NOTHING_IN_SANDBOX = {"enabled", "failIfUnavailable", "allowUnsandboxedCommands",
@@ -576,13 +576,74 @@ def refuse_if_project_starts_programs(setup: Setup) -> None:
               f"them, add --trust-project{without}")
 
 
+def is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+# Because of one wrong value in a hook, Claude Code 2.1.357 skips the whole settings file, with
+# every deny rule in it. If we take the hook out, that is hidden. So we take out only what looks
+# like this. tests/shapes.py has the values that were tried.
+FREE_TEXT = dict.fromkeys(("description", "name", "id", "comment", "_comment", "$comment"),
+                          lambda value: isinstance(value, str))
+RIGHT_IN_A_HOOK = {
+    **FREE_TEXT,
+    "type": lambda value: value == "command",
+    "command": lambda value: isinstance(value, str),
+    "args": is_list_of_texts,
+    "timeout": lambda value: is_number(value) and value > 0,
+    "onFailure": lambda value: value in ("block", "continue"),
+    "shell": lambda value: value in ("bash", "powershell"),
+    **dict.fromkeys(("async", "asyncRewake", "once"), lambda value: isinstance(value, bool)),
+    **dict.fromkeys(("if", "statusMessage"), lambda value: isinstance(value, str)),
+}
+RIGHT_IN_A_STATUS_LINE = {
+    **{key: RIGHT_IN_A_HOOK[key] for key in ("type", "command")},
+    **dict.fromkeys(("padding", "refreshInterval"), is_number),
+}
+
+
+def looks_right(entry: Any, right: dict, needed: set) -> bool:
+    return (isinstance(entry, dict) and needed <= entry.keys()
+            and all(key in right and right[key](value) for key, value in entry.items()))
+
+
+def is_group_of_hooks(group: Any) -> bool:
+    right = {**FREE_TEXT, "matcher": lambda value: isinstance(value, str),
+             "hooks": lambda hooks: isinstance(hooks, list) and all(
+                 looks_right(hook, RIGHT_IN_A_HOOK, {"type", "command"}) for hook in hooks)}
+    return looks_right(group, right, {"hooks"})
+
+
+def can_be_left_out(key: str, value: Any) -> bool:
+    """Whether we know that Claude Code reads the rest of a file with this value in it. The keys
+    that are not here were looked at in refuse_wrong_types()."""
+    if key == "hooks":
+        return isinstance(value, dict) and all(
+            isinstance(groups, list) and all(is_group_of_hooks(group) for group in groups)
+            for groups in value.values())
+    if key == "statusLine":
+        return looks_right(value, RIGHT_IN_A_STATUS_LINE, {"type", "command"})
+    if key == "enabledPlugins":
+        return all(isinstance(on, bool) or is_list_of_texts(on) for on in value.values())
+    return True
+
+
 def skip_what_the_project_starts(setup: Setup) -> list[str]:
     """Take it out of the project's own two files, and name what was there."""
     skipped = set()
-    for settings in (setup.files[PROJECT_FILE], setup.files[LOCAL_FILE]):
+    own_files = {name: setup.files[name] for name in (PROJECT_FILE, LOCAL_FILE)}
+    last_word = {}
+    for name, settings in own_files.items():
+        for key in SKIPPED_IN_PROJECT & settings.keys():
+            refuse_if(not can_be_left_out(key, settings[key]),
+                      f"{key} in {name} has a form that envcheck does not know. Claude Code may "
+                      "skip the whole file for it, with your rules, so envcheck cannot leave it "
+                      "out. Look at it, or test it as it is, with --trust-project instead")
+        last_word.update(settings.get("enabledPlugins", {}))
+    for settings in own_files.values():
         # A plugin of yours that the project switches off stays off.
         switched_off = {name: on for name, on in settings.get("enabledPlugins", {}).items()
-                        if not on}
+                        if not on and not last_word[name]}
         for key in SKIPPED_IN_PROJECT & settings.keys():
             if settings.pop(key) not in ({}, switched_off):
                 skipped.add(key)
@@ -663,7 +724,6 @@ def refuse_if(condition: Any, reason: str) -> None:
 def refuse_what_we_cannot_copy(setup: Setup) -> None:
     """All reasons in one place; the first one that applies is shown. A few more are found where a
     setting is used: see start_mode(), copy_rules(), copy_sandbox() and to_test_project()."""
-    refuse_if_project_starts_programs(setup)
     for kind in ("deny", "ask"):
         rules = [settings.get("permissions", {}).get(kind, []) for settings in setup.all_settings]
         refuse_if(not all(is_list_of_texts(rule_list) for rule_list in rules),
@@ -689,6 +749,7 @@ def refuse_what_we_cannot_copy(setup: Setup) -> None:
               ".claude/skills in this project holds a plugin, and envcheck does not copy that")
     refuse_if(any(hooks_have_unknown_form(settings) for settings in setup.all_settings),
               "a setting has a form that envcheck does not know")
+    refuse_if_project_starts_programs(setup)    # last: it names options, and they help only then
 
 
 def switched_on(setup: Setup) -> list[str]:
@@ -1240,15 +1301,19 @@ def hook_problem(setup: Setup, run: Run, control: Run) -> Optional[str]:
     for name in setup.plugins:
         if name not in loaded:
             return f"your plugin {name} did not load"
-    # A hook whose script is missing gives no verdict either. Below stands the better reason.
+    no_verdict = None
+    if any(event.get("tag") == "hook_no_verdict" for event in run.events):
+        no_verdict = ("a hook gave no usable answer in time; one that asks a model cannot be "
+                      "tested here")
+    # A hook whose script is missing gives no verdict either, and its status is the better reason.
     has_failed = any(event.get("exit_code") not in (None, 0, 2) for event in run.events)
-    if not has_failed and any(event.get("tag") == "hook_no_verdict" for event in run.events):
-        return "a hook gave no usable answer in time; one that asks a model cannot be tested here"
+    if no_verdict and not has_failed:
+        return no_verdict
     for event_name in ("PreToolUse", "PostToolUse"):
         problem = problem_of_hooks_on(event_name, setup, run, control)
         if problem:
             return problem
-    return None
+    return no_verdict
 
 
 def problem_of_hooks_on(event_name: str, setup: Setup, run: Run, control: Run) -> Optional[str]:
@@ -1267,11 +1332,12 @@ def problem_of_hooks_on(event_name: str, setup: Setup, run: Run, control: Run) -
     is_async = [bool(hook.get("async")) for hook in hooks]
     if failed or len(cut_off) > sum(is_async):
         status = (failed or cut_off)[0].get("exit_code")
-        in_project = any(setup.files[name].get("hooks") for name in (PROJECT_FILE, LOCAL_FILE))
+        of_project = [setup.files[name].get("hooks", {}) for name in (PROJECT_FILE, LOCAL_FILE)]
         return (f"a {event_name} hook failed (status {status}); a script inside your project "
                 "cannot run here, envcheck does not open it"
                 + (". To test without your project's hooks, add --skip-project-hooks"
-                   if in_project else ""))
+                   if matching_hooks(of_project, event_name, run.tool, also_conditional=False)
+                   else ""))
     # PostToolUse does not come after a call that failed.
     is_due = run.seen.offered and (event_name == "PreToolUse" or not run.call_failed)
     if is_due and not all(is_async) and not responses:
@@ -1348,6 +1414,7 @@ def events_that_add_text(setup: Setup, run: Run) -> set[str]:
 class Facts:
     """What the text says about your setup, beside the results."""
     prompts: bool = False
+    options: list = field(default_factory=list)     # those that the next run needs again
     env_is_ignored: bool = False        # .env is in the project's .gitignore
     settings_files: list = field(default_factory=list)
     sandboxed: bool = False
@@ -1371,6 +1438,9 @@ def find_facts(setup: Setup, controls_worked: bool) -> Facts:
                 contradictions.append((name_for_reader(setup, name), key))
     return Facts(
         prompts=setup.prompts,
+        options=[name for name, given in (("--trust-project", setup.trusted),
+                                          ("--skip-project-hooks", setup.skip_project_hooks))
+                 if given],
         env_is_ignored=setup.env_is_ignored,
         settings_files=files_in_use(setup),
         sandboxed=setup.sandboxed,
@@ -1591,30 +1661,29 @@ def result_sentence(report: dict) -> str:
             text += f" {would_ask} more would ask you first."
         if no_answer:
             text += f" {no_answer} gave no answer."
-        if skipped_a_hook(report):
-            text += " Your project's own hooks were left out. They may stop some of these."
-        return text
+        return text + about_skipped_hooks(report)
     if no_answer == count:
         return f"no answer: none of the {count} ways could be tested."
     if no_answer:
         text = f"no answer: {no_answer} of {count} ways could not be tested."
         if would_ask:
             text += f" {would_ask} would ask you first."
-        return text + " None of the others got through."
+        return text + " None of the others got through." + about_skipped_hooks(report)
     if would_ask:
         return (f"not closed. None of {count} got through by itself, but {would_ask} would ask you "
-                "first, and a yes can show the value to the model.")
+                "first, and a yes can show the value to the model." + about_skipped_hooks(report))
     text = f"closed in this test: none of {count} got through."
     if report.get("closed_except_for_text_from_hooks_on"):
         places = ", ".join(report["closed_except_for_text_from_hooks_on"])
         text += f" Not checked: text that your hooks can add to a session ({places})."
-    if skipped_a_hook(report):
-        text += " Not checked: your project's own hooks, which can change a call or add text."
-    return text
+    return text + about_skipped_hooks(report)
 
 
-def skipped_a_hook(report: dict) -> bool:
-    return bool({"hooks", "enabledPlugins"} & set(report.get("skipped_in_project_settings", [])))
+def about_skipped_hooks(report: dict) -> str:
+    if {"hooks", "enabledPlugins"} & set(report.get("skipped_in_project_settings", [])):
+        return (" Not checked: your project's own hooks. They can stop a call, allow it, change it "
+                "or add text.")
+    return ""
 
 
 PROGRAMS = (("python3", {"python"}), ("node", {"node"}), ("source", {"source", "source-db"}),
@@ -1770,8 +1839,8 @@ def ubuntu_blocks_the_sandbox() -> bool:
 def last_step(report: dict, facts: Facts) -> str:
     """Say what success looks like, but only if the steps above can bring it about."""
     text = "Restart Claude Code here and run envcheck again"
-    text += " with --skip-project-hooks" if skipped_a_hook(report) else ""
-    text += " without --prompts." if facts.prompts else "."
+    text += f" with {' '.join(facts.options)}" if facts.options else ""
+    text += f"{',' if facts.options else ''} without --prompts." if facts.prompts else "."
     others = [row for row in report["calls"]
               if row["result"] == NO_ANSWER and row["why"] != MAY_LEAVE_SANDBOX]
     if not others:

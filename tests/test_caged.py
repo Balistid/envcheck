@@ -339,6 +339,19 @@ class Project(unittest.TestCase):
         self.assertEqual(r["rc"], 0)
         self.assertIn("Not checked: your project's own hooks", " ".join(r["out"].split()))
 
+    def test_skip_project_hooks_with_prompts(self):
+        allows = hook("""echo '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow"}}'""")
+        r = Cage(project={**RULE, **allows}, gitignore=".env\n").run("--skip-project-hooks", "--prompts")
+        out = " ".join(r["out"].split())
+        self.assertIn("Not checked: your project's own hooks. They can stop a call, allow it", out.partition("RESULT")[2].partition("WHY")[0])
+        self.assertIn("run envcheck again with --skip-project-hooks, without --prompts.", out)
+
+    def test_a_hook_that_asks_a_model_is_no_answer_beside_one_that_fails(self):
+        ask = {"hooks": {"PreToolUse": [{"hooks": [{"type": "prompt", "prompt": "ok?", "timeout": 3}, {"type": "command", "command": "true"}]}],
+                         "SessionStart": [{"hooks": [{"type": "command", "command": "exit 1"}]}]}}
+        r = Cage(settings=ask, project={**RULE, "sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}}).run("--json", only="python")
+        self.assertEqual((r["rc"], r["by"]), (2, {"python": "could not test"}))
+
 
 SANDBOX = {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}
 PYTHON = "python3 -c 'print(open(\".env\").read())'"
@@ -396,6 +409,13 @@ class Patterns(unittest.TestCase):
         for values, there in ((shapes.WRONG, "reached"), (shapes.RIGHT, "kept")):
             cases = [(json.dumps(x), shapes.settings(*x), "Bash", "cat .env") for x in values]
             self.assertEqual(self.compare(cases, [c[0] for c in cases] if there == "reached" else (), None), {there})
+
+    def test_a_file_that_claude_code_skips_for_what_we_leave_out(self):
+        """asked of the client only: envcheck gives the file to it unchanged, unless --skip-project-hooks is there"""
+        for values, there in ((shapes.WRONG_TO_SKIP, "reached"), (shapes.RIGHT_TO_SKIP, "kept")):
+            c = Cage()
+            rows = json.loads(c.run(cases=json.dumps([[shapes.settings(*x), "Bash", "cat .env"] for x in values]))["out"])
+            self.assertEqual({json.dumps(x): row[0] for x, row in zip(values, rows) if row[0] != there}, {})
 
     def test_a_plugin_in_the_projects_folder_of_skills(self):
         p = "work/app/.claude/skills/guard/"

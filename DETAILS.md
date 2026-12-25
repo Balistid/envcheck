@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2053 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2122 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "c803449a51a51054019f3814fbd0540344302cc43e4018082359c7eeb70fa432  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "c803449a51a51054019f3814fbd0540344302cc43e4018082359c7eeb70fa432  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "d0a6eae73fd4690bffa017069f930cd8a6415d194a82d3cbf836e0d0299190da  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "d0a6eae73fd4690bffa017069f930cd8a6415d194a82d3cbf836e0d0299190da  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -86,7 +86,7 @@ Only `Notification` and `Setup` are not named: hooks there added nothing when I 
 The exit status is 0 if nothing got through, 1 if something did, 2 if something could not be tested and nothing got through, 3 if nothing got through but a way would ask you first.
 0 does not cover what RESULT and the lines about your hooks name.
 
-If the project's own settings hold more than rules and a sandbox, envcheck stops and names them, because they could start programs. Read them. If you trust them, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out may stop a way that got through here. `envfix` knows this option too.
+If the project's own settings hold more than rules and a sandbox, envcheck stops and names them, because they could start programs. Read them. If you trust them, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out can stop a call, allow it, change it or add text. If a value there has a form that `envcheck` does not know, it gives no answer, for Claude Code can skip a whole settings file because of one wrong value in a hook, with your deny rule. `envfix` knows this option too.
 `python3 ~/envcheck.py path/to/project` tests another folder.
 
 ## With permission prompts on
@@ -301,7 +301,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `c803449a51a51054019f3814fbd0540344302cc43e4018082359c7eeb70fa432`.
+- These rows come from the script with sha256 `d0a6eae73fd4690bffa017069f930cd8a6415d194a82d3cbf836e0d0299190da`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 at every push to main.
 

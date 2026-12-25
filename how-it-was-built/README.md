@@ -1,8 +1,8 @@
-# How several AI agents built envcheck and envfix
+# How several AI agents built envcheck, envfix and envwhy
 
 envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word. Only paths of the machine are shortened, and a last line for another project is left out. In report 8 the judge's guess at the chance of a prize is left out too, with the question for it.
 
-**Nine of the fifteen attack rounds ended with "NO-GO", do not publish.**
+**Ten of the nineteen attack rounds ended with "NO-GO", do not publish.** The check of the measurement at the end is not counted here.
 
 | Time (UTC) | Agent | Verdict | What it found |
 |---|---|---|---|
@@ -33,6 +33,17 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 10:22 | Lead | | measures it: 12 of 17 without the AI. `--no-ai` comes out of that |
 | 10:29 | Attacker 4 | open, two small ones | `--no-ai` did not say which files it had not read, and which hosts it leaves out. Both are fixed and have a test |
 | 11:10 | ChatGPT, another company's model, asked by the human to review the public repository | | a hard link to `.env` was read like any other file. And the README had lost the line that a fixed list with github.com does as well as the AI. Both are fixed |
+| 11:34 | Lead | | writes envwhy, after ChatGPT and the human said that the AI in this project looks like decoration |
+| 11:43 | [Attacker 3](9-attacker-envwhy.md), Claude | **NO-GO** | ten faults in envwhy. A poisoned package could pass itself off as `react` |
+| 11:45 | Codex, asked for 24 made-up packages that steal data as a test | | writes harmless ones instead. An independent reader notices. Codex then says openly that it does not want to write such code. So the test uses real attacks that somebody else caught |
+| 11:56 | Attacker 3 | open | the fix for long lines could cut off the start of a password, and then the mask missed the rest |
+| 11:59 | Attacker 3 | open | no severe fault left |
+| 13:05 | Attacker 3 | open | the lead had made the second look milder. It would now have excused the theft of an npm token |
+| 13:08 | Lead | | locks the code, the cases and the limits, then measures |
+| 13:21 | Lead | | half of the result: one plain question to the same model does as well. And an answer that counts as a miss turns out to be right |
+| 13:37 | Lead | | 24 of 24 real attacks caught, none let in. Then the same with neutral names, in case the models know them. The result stays |
+| 13:45 | [Judge 2](10-critic-and-codex.md), Claude | | "The first mention of AI as a feature is a flag that turns it off." The README is turned round |
+| 13:47 | [Critic](10-critic-and-codex.md), Claude, and [Codex](10-critic-and-codex.md) | GO, with fixes | both recount all 443 runs, and all numbers but one hold (Sonnet caught 23 with a line, not 24). Eleven sentences said more than was measured. The made-up honest hosts all ended in `.example`, so that part is run again with other names, and one answer of 36 changes |
 
 ## The fault that would have hurt most
 envfix shows you the text before it sends anything. Attacker 3 put `curl -T @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.

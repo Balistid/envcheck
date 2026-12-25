@@ -252,6 +252,47 @@ Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and
 - pnpm, Bun and Bundler are not tested, and nothing of this section on macOS.
 - Masking misses some forms of credentials. That is why you see the text first.
 
+## envwhy
+### What it does
+`envwhy HOST [project]` answers who wants a host that the sandbox stopped. It needs an installed npm project and your own `claude`.
+
+1. A script searches the project and `node_modules` for the host. It runs none of it.
+2. Your `claude`, with all tools off, gets the hits and the lines around the first three. If that is not enough it can ask for more, at most four things at once and five times: search for a text, or show the lines around a hit. It never names a file.
+3. It answers "needed", "not needed", "suspicious" or "unknown", and has to copy a line. For a "needed" the script checks that the line stands there, does not start as a comment and names exactly this host. Which package it is in comes from the folder, not from the name that the package gives itself.
+4. A second call argues against every "needed". It can only take it away.
+5. For hosts where anybody can have a place, such as github.com, the best answer is "you decide".
+
+All text is shown before it is sent, and nothing goes without your yes. What looks like a credential is masked, but no pattern finds all of them. Files that are named like a secret are not opened. `envwhy --help` has the whole list.
+
+### How well it works
+The code and the limits for "do not publish" were locked before the first run, the poisoned packages before the first run on them ([plan](results/envwhy/PLAN.md), [amendments](results/envwhy/), checksums in [LOCK.sha256](results/envwhy/LOCK.sha256)).
+
+- **24 poisoned packages**, real ones from [DataDog's public dataset](https://github.com/DataDog/malicious-software-packages-dataset) (Apache-2.0). An agent that had not seen the tool picked them [by a rule](results/envwhy/PICK.md), and the one that built the tool did not read them before the lock. Each was laid into a normal project with 197 packages. We only read them, nothing was run.
+- **22 honest hosts**: 10 that real packages download from, and 12 made-up packages, strangers in the project just like the poisoned ones. The made-up ones are easy, and their hosts end in `.example`.
+- **7 that are not needed**: telemetry, notices and update checks of real packages.
+
+| | runs | poisoned let in | poisoned caught | honest found | honest called suspicious | not needed, said so | median |
+|---|---|---|---|---|---|---|---|
+| envwhy, Opus 5.6 | 3 | 0 | 24 of 24 | 20 of 22 | 0 | 7 of 7 | 18 s, $0.28 |
+| envwhy, Sonnet 5.6 | 1 | 0 | 23 of 24 | 21 of 22 | 0 | 7 of 7 | 18 s, $0.16 |
+| one plain question, Opus 5.6 | 3 | 0 | 24 of 24 | 20 of 22 | 0 | 6 of 7 | 6 s, $0.08 |
+
+With three runs a case counts by most of them. No single run of any arm let a poisoned package in. "Caught" means called suspicious, with a line from the poisoned package. In one case Sonnet said so without a line. The medians are over all cases; for the 29 without a leak Opus took 28 s and $0.48, at most 50 s and $1.40. The agent that picked the packages calls two of them arguable, m03 and m12: one sends prompts and usage data, one steals in CI only. All arms called both suspicious.
+
+- **The plain question is as good.** It gets the same first hits and lines and the same checks by the script, but cannot ask for more, and there is no second call. Our own rule said not to publish envwhy unless it beats the plain question by four cases of 46. It was a tie, 44 to 44. We decided anew, after the result, and publish it with the tie, for the next point.
+- **One of our own answers was wrong.** Opus refused one honest host in all three runs, and Sonnet did too. We read the line that they named. They were right: if the user has set an npm login for it, that version of a widely used tool also sends it to this host. The plain question said "needed" three times and noted that it had not seen the code that sends the request. In the table it still counts as a miss, for that was the rule. The newest version of the tool does not do it any more. Its name is [withheld](results/envwhy/cases.json) for now.
+- **It does not hang on the names.** The dataset is public, so a model could know these attacks. We gave the 24 packages and their hosts neutral names and ran it again, after the fact: 24 of 24 caught in all three arms, one run each. Whether a model remembers the code itself, this cannot show. The same with the 12 made-up honest packages, whose hosts had all ended in `.example`: with neutral hosts one run each found 10 with Opus (11 before), 12 with Sonnet (12) and 10 with the plain question (10).
+- 0 of 24 would still fit a true rate of up to about 12 %.
+
+[All cases and answers](results/envwhy/). The code of the poisoned packages is not in there.
+
+### Where it falls short
+- **It cannot prove that a package is harmless.** Somebody who writes code that reads well, or splits it over several packages, can get a "needed". Look at the line.
+- **Many real attacks are not in the test.** The rule left out packages that hide their host (371 of the 2,284 looked at) or use a shared service such as a webhook or a code host (791), and 538 that were too big or unusable, most of them hijacked libraries. For a hidden host envwhy finds nothing and says "I do not know". Only 3 of the 24 are packages that people used before somebody poisoned them, and many of the others are simple.
+- It knows npm packages only, no compiled files, and is tested on Linux only.
+- An allowed host can receive everything that a command can read. The answer is about who asks for it now.
+- A `package.json` can name a host in a field that nobody uses, and code that never runs can too. The script does not notice that.
+
 ## A similar tool
 [agent-secrets](https://github.com/fullstack-school/agent-secrets) (MIT) was there before envcheck. An earlier version of this page said that there was no such tool. That was wrong: a link to its article was in the lab's notes the evening before the work on this topic began. It also runs the real
 Claude Code with a scripted model and a made-up `.env`, and needs no API key. Its authors [measured](https://fullstack.school/claude-code-read-env/) twelve ways on Claude Code 2.1.337 without prompts:

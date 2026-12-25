@@ -77,13 +77,19 @@ section .note { color: var(--quiet); font-size: 1rem; }
 
 .outcome { font-size: 1.25rem; line-height: 1.45; margin-top: 1.5rem; min-height: 5.8rem; }
 .outcome strong { display: block; font: 900 1.625rem/1.25 Display, system-ui, sans-serif; letter-spacing: -.01em; margin-bottom: .25rem; }
-#hosts-by { margin-top: 1.5rem; }
+#hosts-by, #stopped { margin-top: 1.5rem; }
 .hosts { list-style: none; margin: 0; padding: 0; }
 .hosts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.25rem; padding: .7rem 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
 .hosts code { font-size: 1.0625rem; overflow-wrap: anywhere; }
 .hosts small { grid-column: 1; font-size: 1rem; color: var(--quiet); }
 .hosts .wrong code, .hosts .wrong span { color: var(--bad); }
 .hosts .wrong span, .talk dt, .talk b { font-weight: 600; }
+.case { display: grid; gap: 1rem; min-height: 24rem; align-content: start; }
+.case > strong { font: 900 1.625rem/1.25 Display, system-ui, sans-serif; letter-spacing: -.01em; }
+.case dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1.25rem; }
+.case dt { color: var(--quiet); }
+.case dd { margin: 0; overflow-wrap: anywhere; }
+.case p { margin: 0; max-width: none; }
 .talk { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1.25rem 1.5rem; align-content: start; }
 .talk dd { margin: 0; }
 

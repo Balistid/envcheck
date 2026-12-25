@@ -74,6 +74,23 @@
 
   <section class="split">
     <div>
+      <h2>A host was stopped. Who wants it?</h2>
+      <p>An install or a test asks for a host that you have never heard of. A download, or a poisoned package that sends your keys away? <strong>envwhy</strong> lets an AI look into the installed code and shows you the line. It runs nothing.</p>
+      <fieldset class="pick quiet" id="stopped">
+        <legend>Stopped host</legend>
+        <label><input type="radio" name="stopped" value="0" checked><span>cdn.playwright.dev</span></label>
+        <label><input type="radio" name="stopped" value="1"><span>telemetry.nextjs.org</span></label>
+        <label><input type="radio" name="stopped" value="2"><span>npmjs.se</span></label>
+      </fieldset>
+    </div>
+    <div>
+      <div class="case" id="case" aria-live="polite"></div>
+      <p class="note">Three recorded runs with Opus 5.6. For the third I laid a real poisoned package from <a href="https://github.com/DataDog/malicious-software-packages-dataset">DataDog's public dataset</a> into a project. Nothing of it was run. It is from the practice set. In the test envwhy let in none of 24 other such packages and found 20 of 22 honest hosts. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envwhy">One plain question does as well.</a> The words are the AI's. The file, the line and the way in are checked by the script.</p>
+    </div>
+  </section>
+
+  <section class="split">
+    <div>
       <h2>Then I tried real projects</h2>
       <p>20 of the most starred ones on GitHub, among them Playwright, Deno and Tauri. 17 install without a sandbox, so those count. The three that still failed worked after one step by hand that envfix names. The first try gave 11 and showed two faults. The 14 are after the fixes, on the same projects.</p>
       <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#on-real-projects">Every project by name, and what went wrong at first</a></p>
@@ -151,7 +168,8 @@
       <pre><code>git clone https://github.com/Balistid/envcheck
 less envcheck/envcheck
 python3 envcheck/envcheck path/to/project
-python3 envcheck/envfix --no-ai path/to/project</code></pre>
+python3 envcheck/envfix --no-ai path/to/project
+python3 envcheck/envwhy HOST path/to/project</code></pre>
       <p class="note">For Linux and macOS, with Python 3 and Claude Code. envfix is tested on Linux only. Nine ways are a smoke test, not a proof.</p>
     </div>
   </section>
@@ -212,6 +230,19 @@ function showRuns(model) {
   }));
 }
 
+const VERDICT = {"needed": "Looks needed", "not needed": "Not needed", "suspicious": "Do not allow it"};
+
+function showCase(number) {
+  const found = DATA.why[number];
+  const verdict = Object.assign(document.createElement("strong"), {textContent: VERDICT[found.verdict], className: found.verdict === "suspicious" ? "bad" : ""});
+  const list = document.createElement("dl");
+  for (const [name, text] of [["Who", `${found.package} ${found.version}`], ["Came with", found.way.length > 1 ? found.way.join(" > ") : "your project asks for it"], ["Where", `${found.file}:${found.line}`]])
+    list.append(Object.assign(document.createElement("dt"), {textContent: name}), Object.assign(document.createElement("dd"), {textContent: text}));
+  const line = document.createElement("pre");
+  line.append(Object.assign(document.createElement("code"), {textContent: found.text}));
+  el("case").replaceChildren(verdict, list, line, Object.assign(document.createElement("p"), {textContent: found.what_for}));
+}
+
 function showHosts(way) {
   const allowed = DATA.project.ways[way].hosts;
   el("hosts").replaceChildren(...DATA.project.hosts.map(({host, use, needed}) => {
@@ -233,6 +264,8 @@ function showHosts(way) {
 el("setup").addEventListener("change", event => showTries(event.target.value, true));
 el("model").addEventListener("change", event => showRuns(event.target.value));
 el("hosts-by").addEventListener("change", event => showHosts(event.target.value));
+el("stopped").addEventListener("change", event => showCase(Number(event.target.value)));
+showCase(Number(document.querySelector("[name=stopped]:checked").value));
 showHosts("none");
 showTries(document.querySelector("[name=setup]:checked").value, false);
 showRuns(document.querySelector("[name=model]:checked").value);

@@ -1,0 +1,23 @@
+{
+ "host": "telemetry.nextjs.org",
+ "verdict": "not needed",
+ "why_not": "",
+ "evidence": {
+  "file": "node_modules/next/dist/telemetry/post-telemetry-payload.js",
+  "line": 28,
+  "text": "return (0, _asyncretry.default)(()=>getTelemetryFetch()('https://telemetry.nextjs.org/api/v1/record', {",
+  "package": "next",
+  "version": "16.5.3",
+  "came_in_through": [
+   "next"
+  ],
+  "about": "package next 16.5.3, wanted by the project itself"
+ },
+ "what_for": "Next.js, the web framework, posts usage statistics: machine and version details, enabled features, installed plugins, random IDs and a hashed project ID. Builds work without it; failures are ignored. NEXT_TELEMETRY_DISABLED=1 turns it off.",
+ "calls": 5,
+ "cost_usd": 0.5857,
+ "left_out": [
+  "node_modules/@next/swc-linux-x64-gnu/next-swc.linux-x64-gnu.node"
+ ],
+ "binary": []
+}

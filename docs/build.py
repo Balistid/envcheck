@@ -16,7 +16,7 @@ WHY = {"refused by a rule": "stopped by the rule", "": "got through"}
 def tries() -> dict:
     """The nine tries under each setup, as envcheck recorded them."""
     found = {}
-    for line in (HERE.parent / "results/setups.jsonl").read_text().splitlines():
+    for line in (HERE.parent / "results/envcheck/setups.jsonl").read_text().splitlines():
         run = json.loads(line)
         if run["setup"] in SETUPS:
             found[run["setup"]] = [

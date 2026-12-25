@@ -1,6 +1,6 @@
-@font-face { font-family: Display; src: url(display-900.woff2) format("woff2"); font-weight: 900; font-display: swap; }
-@font-face { font-family: Text; src: url(text-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: Text; src: url(text-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Display; src: url(fonts/display-900.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: Text; src: url(fonts/text-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Text; src: url(fonts/text-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 
 :root { --amber: #f5a524; --navy: #0b2545; --fish: #12325c; --rule: #3f5d86; --soft: #b9c8de; --page: #fff; --ink: #14213a; --quiet: #4a566c; --link: #0a4a9c; --code: #eef2f8; --line: #ccd5e3; --off: #d5dce8; --on: #d97f00; --bad: #b45f00; }
 @media (prefers-color-scheme: dark) { :root { --page: #081a33; --ink: #e8edf6; --quiet: #aab8cf; --link: #ffc35c; --code: #112a4d; --line: #2b4870; --off: #24426b; --on: #f5a524; --bad: #f5a524; } }

@@ -265,7 +265,7 @@ Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and
 All text is shown before it is sent, and nothing goes without your yes. What looks like a credential is masked, but no pattern finds all of them. Files that are named like a secret are not opened. `envwhy --help` has the whole list.
 
 ### How well it works
-The code and the limits for "do not publish" were locked before the first run, the poisoned packages before the first run on them ([plan](results/envwhy/PLAN.md), [amendments](results/envwhy/), checksums in [LOCK.sha256](results/envwhy/LOCK.sha256)).
+The code and the limits for "do not publish" were locked before the first run, the poisoned packages before the first run on them ([plan](results/envwhy/PLAN.md), [amendments](results/envwhy/), checksums in [LOCK.sha256](results/envwhy/LOCK.sha256)). The published [runs](results/envwhy/runs.jsonl) are shortened and the paths in `measure.py` replaced, so their checksums differ, and `count.py` needs the full rows. `tests/test_demo.py` counts the table in the README again from the published ones.
 
 - **24 poisoned packages**, real ones from [DataDog's public dataset](https://github.com/DataDog/malicious-software-packages-dataset) (Apache-2.0). An agent that had not seen the tool picked them [by a rule](results/envwhy/PICK.md), and the one that built the tool did not read them before the lock. Each was laid into a normal project with 197 packages. We only read them, nothing was run.
 - **22 honest hosts**: 10 that real packages download from, and 12 made-up packages, strangers in the project just like the poisoned ones. The made-up ones are easy, and their hosts end in `.example`.

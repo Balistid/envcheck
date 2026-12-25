@@ -2,7 +2,7 @@
 
 envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word. Only paths of the machine are shortened, and a last line for another project is left out.
 
-**Nine of the thirteen attack rounds ended with "NO-GO", do not publish.**
+**Nine of the fifteen attack rounds ended with "NO-GO", do not publish.**
 
 | Time (UTC) | Agent | Verdict | What it found |
 |---|---|---|---|
@@ -27,6 +27,11 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 01:40 | Lead | | runs a real `npm install` with the right hosts. It fails, although every test had passed: npm may not write to its cache |
 | 01:59 | Attacker 3 | **NO-GO** | the cache folders that Builder 2 added could be read again, although the person had denied it |
 | 02:14 | Attacker 3 | GO | closed, tried in 15 setups |
+| 09:54 | Lead | | tries envfix on 20 of the most starred projects on GitHub. 11 of 17 installs work, and two faults show up that no attacker had seen |
+| 10:18 | [Judge](8-attacker-and-judge.md), Claude | | "Run the missing baseline": how far does a fixed list get without the AI? |
+| 10:20 | [Attacker 4](8-attacker-and-judge.md), Claude | GO, with fixes | the numbers hold. The texts left out that the second run was on the same projects |
+| 10:22 | Lead | | measures it: 12 of 17 without the AI. `--no-ai` comes out of that |
+| 10:29 | Attacker 4 | open, two small ones | `--no-ai` did not say which files it had not read, and which hosts it leaves out. Both are fixed and have a test |
 
 ## The fault that would have hurt most
 envfix shows you the text before it sends anything. Attacker 3 put `curl -T @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.

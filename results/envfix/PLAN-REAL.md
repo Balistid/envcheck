@@ -23,3 +23,6 @@ A: the registries that envfix knows for the manifest files in the top folder, an
 B: the same and github.com.
 Same command, commits and count. Settings are built by envfix's own functions, only the hosts are fixed.
 Guess: A 9 of 17, B 14 of 17, the same as envfix. If B is as good, the texts say so: on installs alone the AI found nothing that a fixed list with github.com does not have. What it adds is then only that it opens fewer hosts, and hosts beyond installs, which this test does not measure.
+
+
+# Fourth run: the finished command envfix --no-ai on the same 17. Guess: the same 12 as in run A.

@@ -719,6 +719,11 @@ def print_report(report: dict, say: Any) -> None:
             where = f"  {row['file']}{line}: {row['text']}" if "file" in row else ""
             odd = "  (xn-- hides other letters: look at it twice)" if "xn--" in host else ""
             say(f"  {host}{odd}{where}\n      {row['why']}")
+    if not report["calls"]:
+        say("\nONLY THE USUAL REGISTRIES were added. Other hosts that your files name, such as\n"
+            "github.com for a git dependency, were not. Add them by hand, or leave out --no-ai.")
+        for line in report["not_read"]:
+            say(f"Not read, so the registry for it may be missing: {line}")
     for key, title in (("already_there", "ALREADY THERE in your settings, not checked"),
                        ("not_covered", "NOT COVERED: env files in the folders below")):
         if report[key]:

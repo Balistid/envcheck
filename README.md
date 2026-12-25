@@ -36,24 +36,35 @@ python3 envcheck/envcheck path/to/your/project
 **It never opens your real `.env`.** It makes its own in a throwaway folder and plays the AI model itself, on your machine. It does start your own Claude Code with your own hooks, so read the script first: [what it reads, runs, writes and sends](DETAILS.md#in-short).
 
 ## Close it and keep your installs: envfix
-The sandbox closes all nine ways, but then `npm install` fails: every new host needs your yes, and npm may not write to its cache. Allow every host that your files name, and you also allow the one that a stranger planted there.
+The sandbox closes all nine ways, but then installs fail: every new host needs your yes, and npm, Go, Cargo and uv may not write to their caches. I tried it on real projects, 20 of the most starred ones on GitHub. 17 of them install without a sandbox, so those count:
+
+| Claude Code's sandbox with | installs that worked |
+|---|---|
+| nothing more | 0 of 17 |
+| `envfix --no-ai` | 12 of 17 |
+| `envfix` | 14 of 17 |
+
+The other three worked after one step by hand that envfix names. The `.env` stayed closed in all 17.
+
+```
+python3 envcheck/envfix --no-ai path/to/your/project
+```
+
+**Start with this one.** It is free and sends nothing. It adds the usual registries and cache folders from its own list, runs envcheck on the result, and prints settings for you to copy. It changes no file.
 
 ```
 python3 envcheck/envfix path/to/your/project
 ```
 
-**The AI proposes. It does not decide.**
-1. Your own `claude`, without any tools, reads your project and proposes hosts. The host of a git dependency: yes. Your homepage: no.
+**This one asks an AI, for hosts that no list knows:** the server of a git dependency, or a sample that your tests download. You could allow every host in your files instead, but then you also allow the one that a stranger planted there. So the AI proposes, and it does not decide:
+1. Your own `claude`, without any tools, reads your project and proposes hosts. It shows you the whole text first, with credentials masked, and asks.
 2. A script refuses every host that your files do not show.
 3. A second AI call looks again and can only remove. A planted host does stand in your files, so this step and you have to catch it.
-4. The script adds the cache folders of npm, Go, Cargo and uv from a fixed list.
-5. envcheck runs with the result. You see settings to copy only if 0 of 9 get through.
+4. envcheck runs with the result. You see settings only if 0 of 9 get through.
 
-It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file. It is tested on Linux only. With permission prompts off, Claude Code [does not hold a command to the list of hosts](DETAILS.md#where-it-falls-short); the `.env` stays closed all the same.
+On eight made-up projects with such hosts, the AI found all 20 that were needed and let in none of the 16 others. The usual registries alone cover 10. For plain installs you hardly need it: a fixed list with github.com added also gave 14 of 17.
 
-On eight made-up projects, three runs each, Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for and let in none of the 16 others. 
-
-Then I tried it on real ones: 20 of the most starred projects on GitHub, among them Playwright, Deno and Tauri. For 17 of them the install works without a sandbox. With the sandbox alone none installed. With the settings from envfix 14 did, and the other three after the step by hand that it names. [How I tested it, and where it falls short](DETAILS.md#envfix).
+It is tested on Linux only. With permission prompts off, Claude Code [does not hold a command to the list of hosts](DETAILS.md#where-it-falls-short); the `.env` stays closed all the same. [How I tested it, and where it falls short](DETAILS.md#envfix).
 
 ## How it works
 envcheck starts the real Claude Code and points it to a small server inside the script. The server answers like the model would and asks for the nine commands, one after another. If a made-up key comes back in the next request, that way is open.
@@ -61,11 +72,11 @@ envcheck starts the real Claude Code and points it to a small server inside the 
 A command that merely failed must not count as "stopped". So a harmless command has to work first under the same settings, and what could not be tested is called "no answer".
 
 ## Built by agents that tried to prove each other wrong
-AI agents wrote it. Others attacked it, and **nine of thirteen rounds ended with "do not publish"**. Codex, a model of another company, reviewed it too. Their reports are here word for word, with the fixes and the tests: [how it was built](how-it-was-built/).
+AI agents wrote it. Others attacked it, and **nine of fifteen rounds ended with "do not publish"**. Codex, a model of another company, reviewed it too. Their reports are here word for word, with the fixes and the tests: [how it was built](how-it-was-built/).
 
 ## What it does not tell you
 - Nine ways are a smoke test, not a proof. Other ways exist.
 - MCP servers, auto mode and keys that are already exported in your shell are not covered.
-- An earlier tool for sample settings: [agent-secrets](DETAILS.md#a-similar-tool). envcheck tests your own.
+- An earlier tool: [agent-secrets](DETAILS.md#a-similar-tool). It compares guards and checks a settings file that you name. envcheck tests your whole setup as it is.
 
 Everything measured, all limits and how it was tested: [DETAILS.md](DETAILS.md). Apache-2.0. From [Balistid Lab](https://github.com/Balistid/balistid-lab).

@@ -67,16 +67,31 @@
 
   <section class="split">
     <div>
+      <h2>Then I tried real projects</h2>
+      <p>20 of the most starred ones on GitHub, among them Playwright, Deno and Tauri. 17 install without a sandbox, so those count. The three that still failed worked after one step by hand that envfix names.</p>
+      <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#on-real-projects">Every project by name, and what went wrong at first</a></p>
+    </div>
+    <table>
+      <thead><tr><th>Sandbox with</th><th>Installs that worked</th></tr></thead>
+      <tbody>
+        <tr><td>Nothing more</td><td class="bad">0 of 17</td></tr>
+        <tr><td><code>envfix --no-ai</code>, free, sends nothing</td><td>12 of 17</td></tr>
+        <tr><td><code>envfix</code> with Opus 5.6</td><td>14 of 17</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="split">
+    <div>
       <h2>The AI proposes. It does not decide.</h2>
       <p><strong>envfix</strong> lets an AI without any tools read your project and propose hosts. The project can come from a stranger, so its answer is checked: a script refuses each host that your files do not show, a second AI looks for hosts like the planted one and can only remove, and envcheck tests that the <code>.env</code> stays closed. The last word is yours.</p>
-      <p>Then I tried 17 of the most starred projects on GitHub. With the sandbox alone none of them installed. With the settings from envfix 14 did, and the other three after one step by hand that it names.</p>
-      <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#on-real-projects">Every project by name, and where it falls short</a></p>
+      <p>For plain installs you hardly need the AI: <code>envfix --no-ai</code> is free and sends nothing. The AI is for hosts that no list knows, like the test sample above.</p>
+      <p><a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#envfix">All 72 runs, and where it falls short</a></p>
     </div>
     <table>
       <thead><tr><th>Eight made-up projects, three runs</th><th>Needed hosts</th><th>Others let in</th></tr></thead>
       <tbody>
-        <tr><td>Opus 5.6</td><td>20 of 20</td><td>0</td></tr>
-        <tr><td>Sonnet 5.6</td><td>20 of 20</td><td>0</td></tr>
+        <tr><td>Opus 5.6 and Sonnet 5.6</td><td>20 of 20</td><td>0</td></tr>
         <tr><td>Haiku 5.5</td><td class="bad">18 to 19</td><td>0</td></tr>
         <tr><td>Usual registries, no AI</td><td class="bad">10 of 20</td><td>0</td></tr>
         <tr><td>Every host, no AI</td><td>20 of 20</td><td class="bad">16</td></tr>
@@ -122,13 +137,13 @@
     <div>
       <h2>Try your own setup</h2>
       <p>envcheck takes ten seconds and needs no API key. It makes its own <code>.env</code> and never opens yours. It runs your own hooks, so read it first.</p>
-      <p>envfix asks your own Claude Code. It shows you what it would send, waits for your yes, and changes no file.</p>
+      <p>envfix prints settings to copy and changes no file. With <code>--no-ai</code> it sends nothing. Without it, your own Claude Code proposes more hosts, and it shows you what it would send first.</p>
     </div>
     <div>
       <pre><code>git clone https://github.com/Balistid/envcheck
 less envcheck/envcheck
 python3 envcheck/envcheck path/to/project
-python3 envcheck/envfix path/to/project</code></pre>
+python3 envcheck/envfix --no-ai path/to/project</code></pre>
       <p class="note">For Linux and macOS, with Python 3 and Claude Code. envfix is tested on Linux only. Nine ways are a smoke test, not a proof.</p>
     </div>
   </section>

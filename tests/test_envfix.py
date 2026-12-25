@@ -578,6 +578,13 @@ class Loop(Caged):
         self.assertIn("HOSTS ADDED TO THESE SETTINGS, without an AI", self.out)
         self.assertEqual(self.run_it("--no-ai", "--dry-run"), 2)
 
+    def test_without_an_ai_it_says_what_it_did_not_read_and_did_not_add(self):
+        self.put(self.project / "package.json", json.dumps({"x": "y" * 50_000}))
+        self.assertEqual(self.run_it("--no-ai"), 0)
+        self.assertNotIn("registry.npmjs.org", self.out)
+        self.assertIn("ONLY THE USUAL REGISTRIES were added. Other hosts that your files name, such as github.com for a git dependency, were not.", self.out)
+        self.assertRegex(self.out, "Not read, so the registry for it may be missing: package.json")
+
     def test_without_an_ai_a_registry_that_you_deny_stays_out(self):
         self.put(self.project / ".claude/settings.json", json.dumps({"sandbox": {"network": {"deniedDomains": ["*.yarnpkg.com"]}}}))
         self.put(self.project / "package.json", "{}")

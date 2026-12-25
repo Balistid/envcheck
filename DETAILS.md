@@ -209,19 +209,22 @@ My answers have a gap, found later: some downloads go on to hosts that no file n
 These are small projects that I made up myself, so take it as a check that the idea works. The real ones come next.
 
 ### On real projects
-20 of the most starred repositories on GitHub that have a lock file in the top folder: 8 with npm, 4 each with Go, Cargo and uv. A script picked them by a rule that I fixed before the first run. The real Claude Code ran one install command in each, three times: without a sandbox, with the sandbox and the deny rule alone, and with the settings that envfix proposed (Opus 5.6, one run). Three installs fail without a sandbox too, so 17 count.
+20 of the most starred repositories on GitHub that are under 300 MB and have a lock file in the top folder: 8 with npm, 4 each with Go, Cargo and uv. A script picked them by a rule that I fixed before the first run. The real Claude Code ran one install command in each: without a sandbox, with the sandbox and the deny rule alone, and with the settings of envfix (Opus 5.6, one run). Where it would have asked a person, the answer was no. Three installs fail without a sandbox too, so 17 count.
 
 | installs that worked | first round | second round |
 |---|---|---|
-| sandbox and rule alone | 0 of 17 | not run again |
-| with the settings from envfix | 11 of 17 | 14 of 17 |
+| sandbox and rule alone | 0 of 17 | |
+| the usual registries and cache folders, no AI (now `--no-ai`) | | 12 of 17 |
+| the same and github.com, no AI | | 14 of 17 |
+| envfix with the AI | 11 of 17 | 14 of 17 |
 
-- **The first round found two faults in envfix.** It added no npm cache folder when `yarn.lock` stood next to `package-lock.json`, and its limit of 0.50 dollars for a call was too low for large projects. I fixed both and ran it again on the same projects. So the second number is not from fresh ones.
+- **For plain installs the AI adds little.** An agent that read this page as a judge asked for the comparison without it. Two projects, Tauri and Clash Verge, need github.com for git dependencies. The AI saw that, but so does a fixed list with github.com on it. The AI left github.com out for seven of the 17. What it is for are hosts that no list knows, as in the table above, and this test does not measure those.
+- **The first round found two faults in envfix.** It added no npm cache folder when `yarn.lock` stood next to `package-lock.json`, and its limit of 0.50 dollars for a call was too low for large projects. I fixed both and ran it again on the same projects. So the second number is not from fresh ones. The advice below was written after the first round too.
 - **Three still fail, and envfix says what to do.** Two Go projects load a large module from storage.googleapis.com. envfix does not add it, because anybody can rent space there. For the third, uv wants to load a new Python. After that one step by hand all three installed.
 - The `.env` stayed closed in all 17: 0 of 9.
 - With the sandbox alone, eight of the installs did not fail but hung until I stopped them after nine and a half minutes.
-- The commands only download and unpack. Install scripts were off, so that no foreign code ran, and the cache folders existed. A build or a test can need more.
-- envfix cost 0.15 to 1.68 dollars for a project, half of them 0.71 or less, as Claude Code counts it.
+- The commands only download and unpack. Install scripts were off and the cache folders existed. A build or a test can need more.
+- envfix cost 0.15 to 1.68 dollars for a project, half of the 17 for 0.62 or less, as Claude Code counts it.
 
 [Every project by name](results/envfix/real_projects.json), [the plan](results/envfix/PLAN-REAL.md) and [the script](results/envfix/real_projects.py).
 

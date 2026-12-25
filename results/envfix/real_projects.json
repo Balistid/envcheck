@@ -1,5 +1,5 @@
 {
- "about": "17 of 20 projects count: the control without a sandbox worked. Claude Code 2.1.358, Linux, 25 December 2026. sandbox: the deny rule and the sandbox alone. envfix: its settings, Opus 5.6, one run. no_ai_registries: the same without an AI, only the usual registries and the cache folders, which is what --no-ai gives.",
+ "about": "17 of 20 projects count: the control without a sandbox worked. Claude Code 2.1.358, Linux, 25 December 2026. sandbox: the deny rule and the sandbox alone. no_ai: envfix --no-ai. no_ai_and_github: a fixed list, the same and github.com. envfix: with the AI, Opus 5.6, one run, second round; envfix_round_1: before two faults were fixed.",
  "commands": {
   "package.json": "npm ci --ignore-scripts --no-audit --no-fund",
   "go.mod": "go mod download",
@@ -30,8 +30,8 @@
    ],
    "cost_usd": 1.45,
    "round_1_failed": "no npm cache folder, because yarn.lock is there too",
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "trekhleb/javascript-algorithms",
@@ -52,8 +52,8 @@
     "~/.npm/_cacache"
    ],
    "cost_usd": 0.15,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "earendil-works/pi",
@@ -74,8 +74,8 @@
    ],
    "cost_usd": 1.49,
    "round_1_failed": "the limit of 0.50 dollars for a call",
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "TauricResearch/TradingAgents",
@@ -95,8 +95,8 @@
     "~/.npm/_cacache"
    ],
    "cost_usd": 0.38,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "google-gemini/gemini-cli",
@@ -138,8 +138,8 @@
     "~/.npm/_cacache"
    ],
    "cost_usd": 0.62,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "microsoft/playwright",
@@ -160,8 +160,8 @@
     "~/.npm/_cacache"
    ],
    "cost_usd": 1.46,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "react/create-react-app",
@@ -182,8 +182,8 @@
     "~/.npm/_cacache"
    ],
    "cost_usd": 0.29,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "avelino/awesome-go",
@@ -205,8 +205,8 @@
     "~/.cache/go-build"
    ],
    "cost_usd": 0.16,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "ollama/ollama",
@@ -232,8 +232,8 @@
    "fails": "a large module comes from storage.googleapis.com",
    "after_the_advice": true,
    "advice": "host added by hand",
-   "no_ai_registries": false,
-   "no_ai_registries_and_github": false
+   "no_ai_and_github": false,
+   "no_ai": false
   },
   {
    "repo": "JuliusBrussee/caveman",
@@ -260,8 +260,8 @@
    "fails": "a large module comes from storage.googleapis.com",
    "after_the_advice": true,
    "advice": "host added by hand",
-   "no_ai_registries": false,
-   "no_ai_registries_and_github": false
+   "no_ai_and_github": false,
+   "no_ai": false
   },
   {
    "repo": "fatedier/frp",
@@ -283,8 +283,8 @@
     "~/.cache/go-build"
    ],
    "cost_usd": 0.4,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "clash-verge-rev/clash-verge-rev",
@@ -309,8 +309,8 @@
    ],
    "cost_usd": 1.68,
    "round_1_failed": "the limit of 0.50 dollars for a call",
-   "no_ai_registries": false,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": false
   },
   {
    "repo": "rustdesk/rustdesk",
@@ -357,8 +357,8 @@
     "~/.cargo/git"
    ],
    "cost_usd": 0.8,
-   "no_ai_registries": false,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": false
   },
   {
    "repo": "denoland/deno",
@@ -380,8 +380,8 @@
     "~/.cargo/git"
    ],
    "cost_usd": 0.95,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "vinta/awesome-python",
@@ -402,8 +402,8 @@
     "~/.cache/uv"
    ],
    "cost_usd": 0.31,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "TheAlgorithms/Python",
@@ -428,8 +428,8 @@
    "fails": "uv wants to load a new Python",
    "after_the_advice": true,
    "advice": "uv python install, outside",
-   "no_ai_registries": false,
-   "no_ai_registries_and_github": false
+   "no_ai_and_github": false,
+   "no_ai": false
   },
   {
    "repo": "yt-dlp/yt-dlp",
@@ -451,8 +451,8 @@
     "~/.cache/uv"
    ],
    "cost_usd": 0.85,
-   "no_ai_registries": true,
-   "no_ai_registries_and_github": true
+   "no_ai_and_github": true,
+   "no_ai": true
   },
   {
    "repo": "Graphify-Labs/graphify",

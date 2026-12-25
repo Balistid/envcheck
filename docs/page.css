@@ -99,6 +99,7 @@ footer a { color: var(--amber); }
   .dots { grid-template-columns: repeat(10, minmax(0, 1.75rem)); }
   .board li { display: block; }
   .board span { display: block; }
+  .hosts code { font-size: .9375rem; }
   .score { min-height: 7rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

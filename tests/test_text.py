@@ -164,7 +164,8 @@ class Text(Offline):
         self.assertNotIn("Not checked:", self.result({"python": "reached"}, user=hooks("SessionStart"), status=1))
 
     def test_a_test_that_stops(self):
-        out = self.show({}, project={"agent": "x"}, status=2)
+        self.assertIn("RESULT: no answer: your settings start an agent", self.show({}, project={"agent": "x"}, status=2))
+        out = self.show({}, project={"neverSeen": "x"}, status=2)
         self.assertIn("\nRESULT: no answer: this project's own settings hold more than rules", out)
         self.assertNotIn("WHAT TO DO", out)
 

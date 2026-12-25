@@ -148,6 +148,9 @@ class WhatStopsTheTest(Offline):
             self.refuses("CLAUDE_CODE_SIMPLE is set", **{where: {"env": {"CLAUDE_CODE_SIMPLE": "1"}}}, skip=True)
             for key, value in shapes.WRONG_TO_SKIP:
                 self.refuses(f"{key} in {file} has a form that envcheck does not know", **{where: shapes.settings(key, value)}, skip=True)
+                with self.assertRaises(E.CannotTest) as e:
+                    self.setup(**{where: shapes.settings(key, value)})
+                self.assertNotIn("--skip-project-hooks", str(e.exception))
             for key, value in shapes.RIGHT_TO_SKIP:
                 self.setup(**{where: shapes.settings(key, value)}, skip=True)
             for useless in ({"env": {"CLAUDE_CODE_SIMPLE": "1"}}, {"enabledPlugins": {"x@skills-dir": True}}, {"hooks": {"PreToolUse": {"a": 1}}}):

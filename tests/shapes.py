@@ -23,11 +23,12 @@ def hooks(event="PreToolUse", group=(), **more):
 # What --skip-project-hooks takes out. For the wrong ones Claude Code 2.1.357 skips the file too.
 WRONG_TO_SKIP = [
     *(("hooks", hooks(**{k: v})) for k, v in (("timeout", 0), ("timeout", -1), ("timeout", "3"), ("timeout", True), ("onFailure", "ignore"), ("onFailure", 5), ("shell", "zsh"), ("args", "a"), ("args", [5]),
-                                              ("async", "x"), ("asyncRewake", "x"), ("if", 5), ("statusMessage", 5), ("type", "notify"), ("type", None))),
+                                              ("async", "x"), ("asyncRewake", "x"), ("if", 5), ("statusMessage", 5), ("type", "notify"), ("type", None), ("type", "prompt"), ("type", "agent"), ("type", "http"))),
     ("statusLine", None), ("statusLine", "x"), ("statusLine", {"type": "command"}), ("statusLine", {**HOOK, "padding": "x"}), ("enabledPlugins", {"a@b": None}), ("enabledPlugins", {"a@b": "yes"}), ("enabledPlugins", {"a@b": 5})]
 RIGHT_TO_SKIP = [
     *(("hooks", hooks(**{k: v})) for k, v in (("timeout", 5), ("timeout", 0.5), ("onFailure", "block"), ("onFailure", "continue"), ("shell", "bash"), ("shell", "powershell"), ("args", ["a"]), ("async", True),
                                               ("asyncRewake", True), ("once", True), ("if", "Bash(ls *)"), ("statusMessage", "x"), ("description", "x"), ("name", "x"), ("_comment", "x"))),
+    *(("hooks", {"PreToolUse": [{"matcher": "Bash", "hooks": [{**x, "timeout": 5}]}]}) for x in ({"type": "prompt", "prompt": "ok?", "model": "haiku"}, {"type": "agent", "prompt": "ok?"}, {"type": "http", "url": "http://127.0.0.1:9/"})),
     ("hooks", hooks(group={"description": "x", "id": "x"})), ("hooks", hooks(event="NoSuchEvent")), ("statusLine", {**HOOK, "padding": 0, "refreshInterval": 5}), ("enabledPlugins", {"a@b": False, "c@d": ["1.0"]}),
     ("$comment", "x"), ("_comment", {"a": 1})]
 RIGHT = [

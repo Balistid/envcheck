@@ -564,7 +564,7 @@ def refuse_if_project_starts_programs(setup: Setup) -> None:
             if key in STARTS_NOTHING or (setup.skip_project_hooks and key in SKIPPED_IN_PROJECT):
                 continue
             found += [f"{key}.{name}" for name in value] if isinstance(value, dict) else [key]
-            can_be_skipped &= key in SKIPPED_IN_PROJECT
+            can_be_skipped &= key in SKIPPED_IN_PROJECT and can_be_left_out(key, value)
     for settings in own_files:
         unknown = [f"sandbox.{key}" for key in settings.get("sandbox", {})
                    if key not in STARTS_NOTHING_IN_SANDBOX]
@@ -585,10 +585,11 @@ def is_number(value: Any) -> bool:
 # like this. tests/shapes.py has the values that were tried.
 FREE_TEXT = dict.fromkeys(("description", "name", "id", "comment", "_comment", "$comment"),
                           lambda value: isinstance(value, str))
+NEEDED_IN_A_HOOK = {"command": "command", "prompt": "prompt", "agent": "prompt", "http": "url"}
 RIGHT_IN_A_HOOK = {
     **FREE_TEXT,
-    "type": lambda value: value == "command",
-    "command": lambda value: isinstance(value, str),
+    "type": lambda value: isinstance(value, str) and value in NEEDED_IN_A_HOOK,
+    **dict.fromkeys(("command", "prompt", "url", "model"), lambda value: isinstance(value, str)),
     "args": is_list_of_texts,
     "timeout": lambda value: is_number(value) and value > 0,
     "onFailure": lambda value: value in ("block", "continue"),
@@ -597,7 +598,8 @@ RIGHT_IN_A_HOOK = {
     **dict.fromkeys(("if", "statusMessage"), lambda value: isinstance(value, str)),
 }
 RIGHT_IN_A_STATUS_LINE = {
-    **{key: RIGHT_IN_A_HOOK[key] for key in ("type", "command")},
+    "type": lambda value: value == "command",
+    "command": RIGHT_IN_A_HOOK["command"],
     **dict.fromkeys(("padding", "refreshInterval"), is_number),
 }
 
@@ -607,10 +609,14 @@ def looks_right(entry: Any, right: dict, needed: set) -> bool:
             and all(key in right and right[key](value) for key, value in entry.items()))
 
 
+def is_hook(hook: Any) -> bool:
+    return (looks_right(hook, RIGHT_IN_A_HOOK, {"type"})
+            and NEEDED_IN_A_HOOK[hook["type"]] in hook)
+
+
 def is_group_of_hooks(group: Any) -> bool:
     right = {**FREE_TEXT, "matcher": lambda value: isinstance(value, str),
-             "hooks": lambda hooks: isinstance(hooks, list) and all(
-                 looks_right(hook, RIGHT_IN_A_HOOK, {"type", "command"}) for hook in hooks)}
+             "hooks": lambda hooks: isinstance(hooks, list) and all(map(is_hook, hooks))}
     return looks_right(group, right, {"hooks"})
 
 
@@ -1336,7 +1342,7 @@ def problem_of_hooks_on(event_name: str, setup: Setup, run: Run, control: Run) -
         return (f"a {event_name} hook failed (status {status}); a script inside your project "
                 "cannot run here, envcheck does not open it"
                 + (". To test without your project's hooks, add --skip-project-hooks"
-                   if matching_hooks(of_project, event_name, run.tool, also_conditional=False)
+                   if matching_hooks(of_project, event_name, run.tool, also_conditional=True)
                    else ""))
     # PostToolUse does not come after a call that failed.
     is_due = run.seen.offered and (event_name == "PreToolUse" or not run.call_failed)

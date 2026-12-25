@@ -330,6 +330,8 @@ class Project(unittest.TestCase):
         r = Cage(project=project, files=script).run("--trust-project")
         self.assertEqual(r["rc"], 2)
         self.assertIn("add --skip-project-hooks", " ".join(r["out"].split()))
+        at_times = {**RULE, **hook('"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh', **{"if": "Bash(cat *)"})}
+        self.assertIn("add --skip-project-hooks", " ".join(Cage(project=at_times, files=script).run("--trust-project", only="cat")["out"].split()))
         r = Cage(project=project, files=script).run("--json", "--skip-project-hooks")
         self.assertEqual((reached(r), r["changed"], r["json"]["hook_runs"], r["json"]["skipped_in_project_settings"]), (TABLE["deny-rule"], [], 0, ["hooks"]))
         self.assertNotIn(".claude/hooks/guard.sh", r["opened"])

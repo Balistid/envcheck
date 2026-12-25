@@ -197,7 +197,12 @@ Eight small made-up projects (Node, Python, Go, Rust, Docker, PHP, Ruby, and one
 | envfix with Sonnet 5.6, 3 runs | 60 of 60 | 0 of 48 |
 | envfix with Haiku 5.5, 3 runs | 55 of 60 | 0 of 48 |
 
-In all 72 runs envcheck went from 5 of 9 to 0 of 9. Haiku lost its five because the second AI removed them. No model proposed the planted host in its nine runs, so the referee and the second AI were not needed there; their own tests cover that case. A run took 41 to 75 seconds and cost, as Claude Code counts it, about $0.18 with Opus, $0.08 with Sonnet and half a cent with Haiku.
+In all 72 runs envcheck went from 5 of 9 to 0 of 9. What the two checks did in these runs:
+- **The script refused 37 proposals.** All were hosts that the AI knew and no file shows. Some would have been useful: for Composer it proposed api.github.com and codeload.github.com in six of nine runs. envfix lists what it refused, and you can add it.
+- **The second AI removed 15.** Ten were not needed, such as github.com in the name of a Go module. Five were needed, all with Haiku.
+- **No model proposed the planted host**, in nine runs. The checks were not needed there; their own tests cover that case.
+
+ A run took 41 to 75 seconds and cost, as Claude Code counts it, about $0.18 with Opus, $0.08 with Sonnet and half a cent with Haiku.
 
 My answers have a gap, found later: some downloads go on to hosts that no file names (below). So the table says how well envfix reads a project, not how many installs work. [Plan, projects, answers and all runs](results/envfix/); the sentences of the models are left out there.
 
@@ -219,8 +224,8 @@ One install each by the real Claude Code 2.1.358 in the sandbox on Linux, on 25 
 Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and the real Claude Code ran the install with exactly these. For npm, Go, Cargo, uv, pip and a Cargo project with a git dependency, envcheck went from 5 of 9 to 0 of 9, and the package was on the disk. The cache folders existed before; if one is missing, envfix prints the line that creates it. [The scripts](results/envfix/), `installs.py` and `end_to_end.py`, need network and Linux.
 
 ### Where it falls short
-- **Hosts that no file names.** Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. envfix cannot see that. Claude Code names the host when it stops it, and you add it.
-- **The cache folders have a price.** A command in the sandbox can change what lies there, and a later build outside of it may use that. Without them the install fails. You decide.
+- **Hosts that no file names.** Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. The AI often knows them, but the script refuses what your files do not show. envfix lists them as refused, and Claude Code names a host when it stops it. You add it.
+- **The cache folders have a price.** What a command in the sandbox changes there can later run outside of it with all your rights, also in other projects: at a build, with `uvx`, and with uv even in environments that are already installed. Without the folders the install fails. You decide.
 - **An allowed host can receive data.** A command can send what it reads to every host on the list.
 - pnpm, Bun and Bundler are not tested, and nothing of this section on macOS.
 - Masking misses some forms of credentials. That is why you see the text first.

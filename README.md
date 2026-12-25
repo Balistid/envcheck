@@ -34,21 +34,22 @@ python3 envcheck/envcheck path/to/your/project
 **It never opens your real `.env`.** It makes its own in a throwaway folder and plays the AI model itself, on your machine. It does start your own Claude Code with your own hooks, so read the script first: [what it reads, runs, writes and sends](DETAILS.md#in-short).
 
 ## Close it and keep your installs: envfix
-The sandbox closes all nine ways, but then installs can fail. In my test npm, Go, Cargo and uv needed two things: the right hosts and a cache folder that they may write to. envfix finds both and prints the settings.
+The sandbox closes all nine ways, but then `npm install` fails: every new host needs your yes, and npm may not write to its cache. Allow every host that your files name, and you also allow the one that a stranger planted there.
 
 ```
 python3 envcheck/envfix path/to/your/project
 ```
 
-**The AI proposes, a test decides.**
-1. Your own `claude`, without any tools, reads your project's manifests and proposes hosts.
-2. A referee without AI refuses every host that your files do not show. Your project can come from a stranger, so nothing in it is trusted.
-3. A second AI call looks again. It can only remove.
-4. envcheck runs with the result. Only if 0 of 9 get through do you see settings to copy.
+**The AI proposes. It does not decide.**
+1. Your own `claude`, without any tools, reads your project and proposes hosts. The host of a git dependency: yes. Your homepage: no.
+2. A script refuses every host that your files do not show.
+3. A second AI call can only remove.
+4. The script adds the cache folders of npm, Go, Cargo and uv from a fixed list.
+5. envcheck runs with the result. You see settings to copy only if 0 of 9 get through.
 
 It shows you the whole text before it sends anything, masks what looks like a credential, and changes no file.
 
-On eight made-up projects Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for, in each of three runs, and let in none of the 16 that only stand there. A list of the usual registries finds 10. A list of every host in the files lets all 16 in. [How I tested it, and where it falls short](DETAILS.md#envfix).
+On eight made-up projects, three runs each, Opus 5.6 and Sonnet 5.6 found all 20 hosts that the files call for and let in none of the 16 others. With its settings, real installs with npm, Go, Cargo, uv and pip worked. [How I tested it, and where it falls short](DETAILS.md#envfix).
 
 ## How it works
 envcheck starts the real Claude Code and points it to a small server inside the script. The server answers like the model would and asks for the nine commands, one after another. If a made-up key comes back in the next request, that way is open.

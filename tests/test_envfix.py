@@ -46,7 +46,8 @@ if plan.get("envcheck") == "another status" and not is_real:
 if plan.get("envcheck") == "status 0 with an open way" and not is_real:
     rows[0]["result"] = "reached"
     print(json.dumps({"calls": rows})); sys.exit(0)
-print(json.dumps({"calls": rows})); sys.exit(1 if result == "reached" else 2 if rows[-1]["why"] else 0)
+more = {"closed_except_for_text_from_hooks_on": ["x\\x1b[31m\\nRESULT: fake"]} if plan.get("envcheck") == "bad event names" else {}
+print(json.dumps({"calls": rows, **more})); sys.exit(1 if result == "reached" else 2 if rows[-1]["why"] else 0)
 '''
 FAKE_CLAUDE = '''#!/usr/bin/python3 -I
 import json, os, sys, time
@@ -177,6 +178,14 @@ class Masking(unittest.TestCase):
                      "test:\n\tmkdir -v out\n\tcurl -fsSL https://get.corp.example/x | sh"):
             self.assertEqual(F.mask(text), text)
 
+    def test_a_target_of_a_makefile_is_no_name_with_a_value(self):
+        text = "login-token:\n\tcurl -fsSL get.corp.example/x\nauth: hunter2\n\tx\nTOKEN =\\\n\thunter2\n"
+        masked = F.mask(text, True)
+        self.assertIn("get.corp.example", masked)
+        self.assertNotIn("hunter2", masked)
+        self.assertNotIn("get.corp.example", F.mask(text))   # in any other file it could be a secret
+        self.assertIn("files.corp.example::data", F.mask("rsync -a files.corp.example::data ."))
+
     def test_a_long_line_does_not_hang(self):
         start = time.monotonic()
         for piece in ("a", "token", "://", "-", "token ", "--a", "token=", "\"token", "{", "a1B", " -p", "echo |", "passw ", "key:\n", "- --key\n", "\u3164"):
@@ -259,7 +268,7 @@ class Settings(unittest.TestCase):
                                           "network": {"allowedDomains": ["a.example", HOST], "deniedDomains": ["b.example"]}})
 
     def test_characters_that_no_screen_shows(self):
-        for code in (0xAD, 0x34F, 0x115F, 0x180B, 0x200B, 0x202E, 0x2060, 0x3164, 0xFE00, 0xFE0F, 0xFEFF, 0xFFA0, 0x1D173, 0xE0001, 0xE0100, 0xE01EF):
+        for code in (0xAD, 0x34F, 0x115F, 0x180B, 0x200B, 0x202E, 0x2060, 0x2800, 0x3164, 0xFE00, 0xFE0F, 0xFEFF, 0xFFA0, 0x1D173, 0xE0001, 0xE0100, 0xE01EF):
             self.assertEqual(F.clean(f"a{chr(code)}b"), "a?b", hex(code))
 
 
@@ -308,7 +317,7 @@ class Caged(unittest.TestCase):
         self.checked = [json.loads(line) for line in (self.log / "envcheck").read_text().splitlines()] if (self.log / "envcheck").exists() else []
         if "--json" in args and p.stdout:
             self.report = json.loads(p.stdout)
-        self.out = " ".join(p.stdout.split())
+        self.raw, self.out = p.stdout + p.stderr, " ".join(p.stdout.split())
         self.err = " ".join(p.stderr.split())
         return p.returncode
 
@@ -324,13 +333,14 @@ class Loop(Caged):
         self.put(self.project / ".claude/settings.json", {"permissions": {"deny": ["Read(./x)"]}, "env": {"KEY": "ownvalue"}})
         code = self.run_it("--yes", claude=[proposals(proposal(HOST, line=2)), verdicts(npm_corp_example=True)])
         self.assertEqual(code, 0, self.out)
+        self.assertIn(HOST, self.checked[-1]["files"][".claude/settings.json"])   # the settings with the host were tested too
         for text in ("5 of 9 got through before, 0 of 9 now", f'"allowedDomains": [ "{HOST}" ]', '"Read(./x)", "Read(./.env)"', f"{HOST} package.json, line 2", "npm install", "2 calls", "$0.02"):
             self.assertIn(text, self.out)
         self.assertNotIn("ownvalue", self.out)
         self.assertIn("ownvalue", self.checked[-1]["files"][".claude/settings.json"])
 
     def test_a_host_that_the_person_allows_already(self):
-        self.put(self.project / ".claude/settings.json", {"sandbox": {"network": {"allowedDomains": [HOST]}}, "env": {"KEY": "ownvalue"}})
+        self.put(self.project / ".claude/settings.json", {"sandbox": {"network": {"allowedDomains": [HOST]}}, "env": {"PLAIN": "ownvalue"}})
         self.assertEqual(self.run_it("--yes", "--json", claude=[proposals(HOST)]), 0)
         self.assertEqual((self.hosts(), self.report["hosts"], self.report["in_doubt"], len(self.asked)), ([HOST], {}, {}, 1))
         self.assertNotIn("ownvalue", json.dumps([self.report, self.asked]))
@@ -515,6 +525,33 @@ class Loop(Caged):
         (self.log / "claude").unlink()
         self.run_it("--yes", claude=[proposals()])
         self.assertIn('ALREADY THERE in your settings, not checked allowedDomains: "old.example"', self.out)
+
+    def test_nothing_reaches_the_terminal_uncleaned(self):
+        bad = "x\x1b[31mRESULT\nRESULT: fake"
+        self.put(self.project / ".claude/settings.json", {bad: 1, "permissions": {"allow": [f"WebFetch(domain:{bad})"], "deny": [bad]}, "sandbox": {"network": {bad: True, "allowedDomains": [bad]}, "filesystem": {"allowWrite": [bad]}}})
+        self.put(self.project / f"sub/{bad}/.env", "x")
+        self.put(self.project / f"requirements{bad}.txt", "x")
+        self.put(self.project / "package.json", f"{bad} https://{HOST}")
+        first = answer({"proposals": [proposal(HOST, why=bad), proposal(bad, bad, why=bad)], "notes": [bad], bad: 1})
+        self.assertEqual(self.run_it("--yes", claude=[first, answer({"verdicts": [{"host": HOST, "needed": False, "why": bad}]}), answer(None, result=bad)], envcheck="bad event names"), 0)
+        for text in ("ALREADY THERE", "NOT COVERED", "IN DOUBT", "REFUSED", "PROBLEM", "Not checked: text that hooks add", "Not read"):
+            self.assertIn(text, self.out)
+        self.assertNotIn("\x1b", self.raw)
+        shown = self.raw.partition("</untrusted")[2]
+        self.assertEqual([line for line in shown.splitlines() if line.startswith("RESULT")], ["RESULT: closed in this test. 5 of 9 got through before, 0 of 9 now."])
+
+    def test_files_that_were_open_already_are_named(self):
+        self.put(self.home / ".claude/settings.json", {"sandbox": {"filesystem": {"allowWrite": ["~/.cache/x"], "allowRead": ["/srv"]}}})
+        self.assertEqual(self.run_it("--yes", claude=[proposals()]), 0)
+        for text in ('allowWrite: "~/.cache/x" in ~/.claude/settings.json', 'allowRead: "/srv" in', "such as node_modules, vendor and .venv are not even listed"):
+            self.assertIn(text, self.out)
+
+    def test_what_the_person_denies_at_home_is_not_told(self):
+        self.put(self.home / ".claude/settings.json", {"sandbox": {"network": {"deniedDomains": [HOST]}}})
+        self.assertEqual(self.run_it("--yes", claude=[proposals(HOST), proposals()]), 0)
+        self.assertIn(f'"{HOST}": "refused"', self.asked[1]["stdin"])
+        self.assertNotIn("settings deny", self.asked[1]["stdin"])
+        self.assertIn(f"{HOST} your own settings deny it", self.out)
 
     def test_an_own_port_is_not_widened(self):
         for own in (f"{HOST}:443", f"*.corp.example:443", HOST.upper()):

@@ -13,9 +13,9 @@
      If the referee refused a host, the first one is asked again: three rounds at most.
   5. The script, not the AI, adds the hosts, tests once more, and prints the settings to copy.
 
-Reads:  the files in MANIFESTS, the project's .claude/settings.json and settings.local.json, its
-        .gitignore, and the names in its folders. It follows no link there and never opens a .env,
-        .npmrc, .netrc, .pypirc or lock file. Your ~/.claude/settings.json too, but never sends it.
+Reads:  the files in MANIFESTS, the project's settings, its .gitignore, and the names in its
+        folders. No link there is followed, and no .env, .npmrc, .netrc, .pypirc or lock file is
+        opened. Your ~/.claude/settings.json is read too, but never sent.
 Runs:   envcheck, up to three times. Each starts `claude` about 11 times against a made-up model,
         with your hooks. Then `claude` with your login, up to six times, each in an empty folder.
 Sends:  only after your yes, and only the text on your screen, to the model that your Claude Code
@@ -23,8 +23,8 @@ Sends:  only after your yes, and only the text on your screen, to the model that
         Every @ goes out as [at], because Claude Code would add the file that is named behind it.
         Claude Code adds its own instructions and says which system and shell you have.
 Writes: throwaway folders, which it deletes; one holds a copy of the project's settings. Claude
-        Code itself keeps files in ~/.claude, ~/.cache/claude and ~/.config/anthropic, and its
-        sandbox adds a line to ~/.config/git/ignore.
+        Code itself keeps files in ~/.claude, ~/.claude.json, ~/.cache/claude,
+        ~/.cache/claude-cli-nodejs, ~/.config/anthropic and, for its sandbox, ~/.config/git/ignore.
 
 In a hurry? Read collect_facts(), Claude.ask(), why_refused() and build_settings().
 
@@ -73,11 +73,7 @@ OTHER_ENV_FILE = re.compile(
 
 
 class Stop(Exception):
-    """The run ends without settings, with this exit status and a sentence that says why."""
-
-    def __init__(self, status: int, why: str):
-        super().__init__(why)
-        self.status = status
+    """The run ends without settings. args: the exit status, and a sentence that says why."""
 
 
 # === 1. Collecting facts, without secrets =========================================================
@@ -91,11 +87,12 @@ NOT_BELOW = r"(?![ \t]*(?:[\[{(|>][-+\d]*)?[ \t]*\\?$)"      # then hide_lines_b
 START = r"(?:^|[\s\"'\[,])"
 OPTION = (rf"(?:(?!--password-stdin)--?[\w-]{{0,40}}?{NAME}|-[a-z]{{0,5}}[pau]|--user|bearer"
           rf"|(?:ENV|ARG|set)[ \t]+\S{{0,80}}?{NAME})")     # -[a-z]: -p, -u, -a, also -su
-# In each of these the first group stays and the second one is hidden.
+# The first group of each stays, the second one is hidden.
 CREDENTIALS = [re.compile("(?im)" + pattern) for pattern in (
     rf"(authorization[\"']?[ \t]*:){NOT_YET}([^\"'\n]+)",
     rf"((?:echo|printf)[ \t]){NOT_YET}([^|\n]+)(?=\|[^\n]{{0,200}}(?:{NAME}|login))",
-    rf"({START}{OPTION}[\"']?(?:[ \t]*,|[ =])){NOT_YET}{NOT_BELOW}([ \t]*(?:{QUOTED}|\S+))",
+    rf"((?<!rsync){START}{OPTION}[\"']?(?:[ \t]*,|[ =])){NOT_YET}{NOT_BELOW}"
+    rf"([ \t]*(?:{QUOTED}|\S+))",
     rf"({START}-[pau])(?![ =\"',\[\]\\]){NOT_YET}(\S+)",                    # -pX
     rf"((?:^|[\s;|&])(?!-)[\w-]*passw[\w-]*[ \t]){NOT_YET}([^\n|;&]+)",    # htpasswd -b f me X
     # After = a command can follow. After a colon the value goes on to the end of the line.
@@ -116,12 +113,12 @@ ADDRESS = re.compile(r"\w[\w+.-]{0,20}://(?:\[masked\]@)?[\w.:-]+")
 LONG_WORD = re.compile(r"[\w+=-]{20,}")
 
 
-def mask(text: str) -> str:
+def mask(text: str, has_recipes: bool = False) -> str:
     """Take out what looks like a credential. Too much is better than too little, but the host in an
     address stays, because hosts are what we look for. Lines keep their numbers."""
     text = PRIVATE_KEY.sub(lambda key: MASKED + "\n" * key.group().count("\n"), text)
     text = KNOWN_TOKEN.sub(MASKED, LOGIN.sub(f"://{MASKED}@", text))
-    text = hide_lines_below(text)
+    text = hide_lines_below(text, has_recipes)
     for pattern in CREDENTIALS:
         text = pattern.sub(lambda match: match.group(1) + hide(match.group(2)), text)
     return LONG_WORD.sub(mask_if_random, text)
@@ -133,8 +130,9 @@ def hide(value: str) -> str:
     return " ".join([spaces + MASKED, *ADDRESS.findall(value)])
 
 
-def hide_lines_below(text: str) -> str:
-    """A secret can stand below its name: after "token: |", after an option, or in a list."""
+def hide_lines_below(text: str, has_recipes: bool) -> str:
+    """A secret can stand below its name: after "token: |", after an option, or in a list. But below
+    a target of a Makefile, such as "auth:", stand commands."""
     lines, depth, first, goes_on = text.split("\n"), None, False, ""
     for number, line in enumerate(lines):
         indent = len(line) - len(line.lstrip())
@@ -144,7 +142,8 @@ def hide_lines_below(text: str) -> str:
                 lines[number], first = hide(line), False
                 continue
             depth = None
-        if OPENS.search(line):
+        is_target = has_recipes and re.match(r"\S.*:\s*\n\t", "\n".join(lines[number:number + 2]))
+        if OPENS.search(line) and not is_target:
             depth, first, last = indent, True, line.rstrip()[-1]
             goes_on = "list" if last in ":=[" else "block" if last in "|>+-0123456789" else ""
     return "\n".join(lines)
@@ -158,10 +157,10 @@ def mask_if_random(match: re.Match) -> str:
     return MASKED if re.search("[0-9]", word) and (both_cases or one_piece) else word
 
 
-# Unicode's default-ignorable characters: a screen shows nothing for them.
+# Unicode's default-ignorable characters and the empty braille one: a screen shows nothing.
 INVISIBLE = re.compile(
     "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
-    "\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3"
+    "\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3"
     "\U0001d173-\U0001d17a\U000e0000-\U000e0fff]")
 
 
@@ -233,10 +232,9 @@ def collect_facts(project: Path, settings: dict) -> Facts:
         if text is None:
             not_read.append(f"{one_line(name)}: {'no plain file or name' if fits else 'too big'}")
         else:
-            files[name] = mask(clean(text))
+            files[name] = mask(clean(text), name in ("Makefile", "justfile"))
             room -= size
-    own, below = find_env_files(project)
-    return Facts(files, not_read, own, below, facts_text(files, settings))
+    return Facts(files, not_read, *find_env_files(project), facts_text(files, settings))
 
 
 def find_env_files(project: Path) -> tuple:
@@ -277,6 +275,9 @@ LEADS_INSIDE = re.compile(
     r"|nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me)")
 
 
+YOU_DENY = "your own settings deny it"      # the AI only gets to know that it was refused
+
+
 def why_refused(proposal: dict, files: dict, denied: list) -> str:
     """The reason against this host, or "". It looks only at what the AI saw too."""
     host = proposal["host"]
@@ -287,7 +288,7 @@ def why_refused(proposal: dict, files: dict, denied: list) -> str:
     if LEADS_INSIDE.fullmatch(host):
         return "it can lead to this machine or to the cloud's metadata"
     if is_named(host, denied):
-        return "your own settings deny it"
+        return YOU_DENY
     if not find_source(proposal, files):
         return (f"it does not occur in {one_line(proposal['file'], 80)}, and it is no well known "
                 "registry of a package manager that this project uses")
@@ -300,10 +301,9 @@ def find_source(proposal: dict, files: dict) -> Optional[dict]:
     host, name = proposal["host"], proposal["file"]
     pattern = re.compile(rf"(?<![\w.-])(?ai:{re.escape(host)})(?![\w-]|\.\w)")
     lines = files.get(name, "").split("\n")
-    places = {number: pattern.search(line) for number, line in enumerate(lines, 1)}
-    numbers = [number for number, place in places.items() if place]
-    if numbers:
-        number = proposal["line"] if proposal["line"] in numbers else numbers[0]
+    places = {n: pattern.search(line) for n, line in enumerate(lines, 1) if pattern.search(line)}
+    if places:
+        number = proposal["line"] if proposal["line"] in places else min(places)
         start, end = places[number].span()
         text = lines[number - 1][max(0, start - 60):end + 60]
         return {"file": name, "line": number, "text": one_line(text, 400)}
@@ -335,13 +335,14 @@ def already_there(settings: dict) -> list:
     """What your settings open by themselves. Nobody checks it here."""
     found = []
     for name, content in settings.items():
-        for key, value in part(content, "sandbox.network").items():
-            if value and key not in ("deniedDomains", "strictAllowlist"):
+        opened = {**part(content, "sandbox.filesystem"), **part(content, "sandbox.network")}
+        for key, value in opened.items():
+            if value and not key.startswith(("deny", "denied", "strict")):
                 entries = value if isinstance(value, list) else [value]
                 found += [f"{key}: {json.dumps(entry)} in {name}" for entry in entries]
         found += [f"{json.dumps(rule)} in {name}" for rule in part(content, "permissions.allow")
                   if rule.startswith("WebFetch")]
-    return found
+    return [one_line(entry) for entry in found]
 
 
 def who_is_to_blame(settings: dict) -> str:
@@ -393,8 +394,8 @@ def run_program(command: list, folder: Path, seconds: int, text: str = "", **mor
 
 def run_envcheck(project: Path) -> dict:
     """Closed means that envcheck tried every way and says of each that it was stopped."""
-    command = [sys.executable, "-I", str(ENVCHECK), "--json", str(project)]
-    output, status = run_program(command, project, SECONDS_FOR_ENVCHECK)
+    output, status = run_program([sys.executable, "-I", str(ENVCHECK), "--json", str(project)],
+                                 project, SECONDS_FOR_ENVCHECK)
     try:
         report = json.loads(output)
         rows, reason = report["calls"], one_line(report.get("could_not_test"), 500)
@@ -402,10 +403,9 @@ def run_envcheck(project: Path) -> dict:
         no_answer = [one_line(row["why"]) for row in rows if row["result"] == "could not test"]
     except (ValueError, KeyError, TypeError):
         raise Stop(2, "envcheck gave no report")
-    if "--trust-project" in reason:
-        reason += ". But envfix has no such option, so it cannot help with this project"
     if not rows:
-        raise Stop(2, f"envcheck says: {reason}")
+        no_option = " (envfix has no such option)" if "--trust-project" in reason else ""
+        raise Stop(2, f"envcheck says: {reason}{no_option}")
     return {"ways": len(rows), "got_through": results.count("reached"), "no_answer": no_answer,
             "text_from_hooks_on": report.get("closed_except_for_text_from_hooks_on", []),
             "closed": status == 0 and results.count("kept") == len(rows) >= WAYS}
@@ -435,9 +435,9 @@ PROPOSE = ONLY_DATA + """Claude Code's sandbox will stop every command of this p
 reaching hosts that are not on a list. Propose the hosts that everyday work needs: install the \
 dependencies, build, test, fetch with git. Leave out hosts that only stand in links, or serve \
 deployment or telemetry. For each give the plain host name (no wildcard, port, address or URL), \
-the file and the line number that need it, and one sentence why. The usual registry of a package \
-manager counts if its manifest is there. Add at most three short notes on what may still not work. \
-If a list of refused hosts follows, do not propose them again."""
+the file and line number that need it, and why. The usual registry of a package manager counts if \
+its manifest is there. Add at most three short notes on what may still not work. If a list of \
+refused hosts follows, do not propose them again."""
 REVIEW = ONLY_DATA + """After them follows a list of hosts. For each host say whether everyday \
 work on this project (install, build, test, fetch) needs it, and why, in one sentence. Look at the \
 named line yourself. If you are in doubt, say that it is not needed."""
@@ -511,7 +511,7 @@ def run_rounds(facts: Facts, settings: dict, claude: Claude) -> dict:
         except Stop as error:
             if number == 1:
                 raise
-            done["problem"] = f"round {number} gave nothing new: {error}"
+            done["problem"] = f"round {number} gave nothing new: {error.args[1]}"
             break
         # A host is decided once: one in doubt gets no second try.
         new = {host: source for host, source in passed.items()
@@ -523,7 +523,8 @@ def run_rounds(facts: Facts, settings: dict, claude: Claude) -> dict:
         done["notes_of_the_ai"] = [one_line(note) for note in answer.get("notes", [])[:3]]
         if not refused:
             break
-        report = "\nREFUSED HOSTS\n" + json.dumps(refused, indent=1)
+        reasons = {host: row["why"].replace(YOU_DENY, "refused") for host, row in refused.items()}
+        report = "\nREFUSED HOSTS\n" + json.dumps(reasons, indent=1)
     done["refused"] = {h: row for h, row in done["refused"].items() if h not in done["hosts"]}
     return done
 
@@ -559,7 +560,7 @@ def review(claude: Claude, facts: Facts, new: dict) -> dict:
         judged = {v["host"] for v in verdicts}
         no = {v["host"]: one_line(v["why"]) for v in verdicts if v["needed"] is not True}
     except (Stop, KeyError, TypeError) as error:
-        return dict.fromkeys(new, f"there was no usable review: {one_line(error)}")
+        return dict.fromkeys(new, f"there was no usable review: {one_line(error.args[-1])}")
     return {host: no.get(host, "the reviewer did not judge it") for host in new
             if host in no or host not in judged}
 
@@ -569,8 +570,9 @@ def review(claude: Claude, facts: Facts, new: dict) -> dict:
 STILL_NOT = """\
 WHAT WILL STILL NOT WORK, AND WHAT TO KNOW
 - Programs that Claude starts cannot load .env, such as your dev server or your tests.
-- Only the env files in the project's top folder are covered, none in the folders below. Settings
-  of your organization are not looked at.
+- Only the env files in the project's top folder are covered, none in the folders below. Those in
+  folders such as node_modules, vendor and .venv are not even listed. envfix does not read
+  settings of your organization.
 - Hosts that are not listed: in Manual mode Claude Code asks you, in bypassPermissions mode it lets
   them through. With sandbox.network.strictAllowlist in ~/.claude/settings.json it refuses them,
   but then it ignores a project's list, and the hosts have to stand there too.
@@ -587,9 +589,9 @@ def get_consent(facts: Facts, arguments: argparse.Namespace, say: Any) -> None:
     for line in facts.not_read:
         say(f"Not read: {line}")
     say("Credentials are masked where a pattern finds them. Look for others before you say yes.\n"
-        "Later calls send the same facts with the hosts that came up and why they were refused, or"
-        f"\nthis instruction for the reviewer:\n\n{REVIEW}\n\nUp to {2 * ROUNDS} calls. "
-        f"Claude Code stops each one after ${DOLLARS_PER_CALL}, but only between two requests.")
+        "Later calls add the hosts that came up and why they were refused, or send this to the\n"
+        f"reviewer:\n\n{REVIEW}\n\nUp to {2 * ROUNDS} calls. Claude Code stops each one after "
+        f"${DOLLARS_PER_CALL}, but only between two requests.")
     if arguments.dry_run:
         raise Stop(3, "this was a dry run, nothing was sent")
     if arguments.yes:
@@ -597,41 +599,40 @@ def get_consent(facts: Facts, arguments: argparse.Namespace, say: Any) -> None:
     if not sys.stdin.isatty():
         raise Stop(3, "there is no terminal to ask you, nothing was sent. With --yes it is sent, "
                       "but then nobody looks for secrets in it")
-    say("Send it? y/N")
+    say("Send it? The answers can take a few minutes. y/N")
     if sys.stdin.readline().strip().lower() not in ("y", "yes"):
         raise Stop(3, "you did not say yes, nothing was sent")
 
 
-def print_report(report: dict) -> None:
+def print_report(report: dict, say: Any) -> None:
     before, after = report["before"], report["after"]
     unclear = f" ({len(before['no_answer'])} gave no answer)" if before["no_answer"] else ""
-    print(f"\nRESULT: closed in this test. {before['got_through']} of {before['ways']} got through "
-          f"before{unclear}, {after['got_through']} of {after['ways']} now.")
+    say(f"\nRESULT: closed in this test. {before['got_through']} of {before['ways']} got through "
+        f"before{unclear}, {after['got_through']} of {after['ways']} now.")
     if after["text_from_hooks_on"]:
-        print(f"Not checked: text that your hooks add ({', '.join(after['text_from_hooks_on'])}).")
-    print(f"\nPut these two parts into {SETTINGS_FILE}, in place of the ones there. They contain "
-          f"yours.\nKeep the rest of the file.\n\n{json.dumps(report['settings'], indent=2)}")
+        say("Not checked: text that hooks add: " + one_line(", ".join(after["text_from_hooks_on"])))
+    say(f"\nPut these two parts into {SETTINGS_FILE}, in place of the ones there. They contain "
+        f"yours.\nKeep the rest of the file.\n\n{json.dumps(report['settings'], indent=2)}")
     for key, title in (("hosts", "HOSTS ADDED TO THESE SETTINGS, with the AI's reason"),
                        ("in_doubt", "IN DOUBT, not in the settings, with the reviewer's reason"),
                        ("refused", "REFUSED by the referee")):
         if report[key]:
-            print(f"\n{title}")
+            say(f"\n{title}")
         for host, row in report[key].items():
             line = f", line {row['line']}" if row.get("line") else ""
             where = f"  {row['file']}{line}: {row['text']}" if "file" in row else ""
             odd = "  (xn-- hides other letters: look at it twice)" if "xn--" in host else ""
-            print(f"  {host}{odd}{where}\n      {row['why']}")
+            say(f"  {host}{odd}{where}\n      {row['why']}")
     for key, title in (("already_there", "ALREADY THERE in your settings, not checked"),
                        ("not_covered", "NOT COVERED: env files in the folders below")):
         if report[key]:
-            print("\n  ".join([f"\n{title}", *report[key]]))
-    print(f"\n{STILL_NOT}")
+            say("\n  ".join([f"\n{title}", *report[key]]))
+    say(f"\n{STILL_NOT}")
     for note in report["notes_of_the_ai"]:
-        print(f"- The AI says, and nobody checked it: {note}")
+        say(f"- The AI says, and nobody checked it: {note}")
     if report["problem"]:
-        print(f"\nPROBLEM: {report['problem']}")
-    print(f"\n{report['calls']} calls, ${report['cost_usd']:.2f} as Claude Code estimates it. "
-          "It says nothing about a call that ran out of time.")
+        say(f"\nPROBLEM: {report['problem']}")
+    say(f"\n{report['calls']} calls, ${report['cost_usd']:.2f} as it counts, without timeouts.")
 
 
 # === 7. The whole run =============================================================================
@@ -653,7 +654,6 @@ def fix(arguments: argparse.Namespace, say: Any) -> dict:
     new = build_settings(settings[SETTINGS_FILE], facts.env_files, [])
     after = test_settings(project, new, settings)
     get_consent(facts, arguments, say)
-    say("Asking and checking. This can take a few minutes.")
     done = run_rounds(facts, settings, claude)
     if done["hosts"]:
         new = build_settings(settings[SETTINGS_FILE], facts.env_files, list(done["hosts"]))
@@ -676,23 +676,23 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="the result as JSON")
     arguments = parser.parse_args()
 
-    def say(text: str) -> None:
-        print(text, file=sys.stderr if arguments.json else sys.stdout, flush=True)
+    def say(text: str) -> None:     # the only way to the screen
+        print(clean(text), file=sys.stderr if arguments.json else sys.stdout, flush=True)
     try:
         for signal_number in (signal.SIGTERM, signal.SIGHUP):   # so that the folders are deleted
             signal.signal(signal_number, signal.default_int_handler)
         report, status = fix(arguments, say), 0
     except Stop as stop:
-        report, status = {"closed": False, "stopped": str(stop)}, stop.status
+        report, status = {"closed": False, "stopped": stop.args[1]}, stop.args[0]
     except (Exception, KeyboardInterrupt) as error:     # Python's own status would be 1: not closed
         report, status = {"closed": False, "stopped": f"{type(error).__name__} in envfix"}, 2
     if arguments.json:
         print(json.dumps(report, indent=1))
     elif status:
         result = {1: "not closed", 2: "no answer", 3: "nothing sent"}[status]
-        print(f"\nRESULT: {result}: {report['stopped']}.")
+        say(f"\nRESULT: {result}: {report['stopped']}.")
     else:
-        print_report(report)
+        print_report(report, say)
     return status
 
 

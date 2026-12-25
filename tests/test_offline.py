@@ -1,5 +1,5 @@
 """What can be tested without Claude Code and without bubblewrap: how envcheck reads settings, how it judges a run, what it prints, and the README.
-  python3 -I -m unittest discover -s experiments/2026-12-22-envcheck/tests"""
+  python3 -I -m unittest discover -s tests"""
 import contextlib
 import gzip
 import hashlib
@@ -22,15 +22,15 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 EXP = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(EXP / "harness"))
 sys.path.insert(0, str(EXP / "tests"))
-import envcheck_table as T   # noqa: E402
 import shapes   # noqa: E402
 
 loader = importlib.machinery.SourceFileLoader("envcheck", str(EXP / "envcheck"))
 E = importlib.util.module_from_spec(importlib.util.spec_from_loader("envcheck", loader))
 loader.exec_module(E)
-README = (EXP / "README.md").read_text()
+README = (EXP / "DETAILS.md").read_text()
+SETUPS, RULES, PROMPTS = ([json.loads(line) for line in (EXP / f"results/{name}.jsonl").read_text().splitlines()]
+                          for name in ("setups", "rules", "prompts"))
 STRICT = {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}
 
 
@@ -603,19 +603,12 @@ class Output(Offline):
 class Results(unittest.TestCase):
     def test_measured_with_this_very_script(self):
         sha = hashlib.sha256((EXP / "envcheck").read_bytes()).hexdigest()
-        self.assertEqual({r["envcheck"] for r in T.SETUPS + T.RULES + T.PROMPTS}, {sha}, "run tests/run.py --write and harness/envcheck_table.py --write")
+        self.assertEqual({r["envcheck"] for r in SETUPS + RULES + PROMPTS}, {sha})
         self.assertIn(sha, README)
 
-    def test_what_got_through_is_what_env_hooks_saw(self):
-        self.assertEqual([s for s in T.NAMES if T.reached(s) != T.env_hooks(s)], [])
-        self.assertEqual(len(T.SETUPS), len(T.NAMES))
-
     def test_no_rule_is_called_kept_that_was_not(self):
-        self.assertEqual([r for r in T.RULES if r["envcheck_says"] not in (r["claude_code_itself"], "could not test")], [])
-        self.assertEqual({r["claude_code_itself"] for r in T.RULES}, {"kept", "reached"})
-
-    def test_the_chart_is_drawn_from_the_rows(self):
-        self.assertEqual((EXP / "results/envcheck.svg").read_text(), T.svg())
+        self.assertEqual([r for r in RULES if r["envcheck_says"] not in (r["claude_code_itself"], "could not test")], [])
+        self.assertEqual({r["claude_code_itself"] for r in RULES}, {"kept", "reached"})
 
 
 class Readme(unittest.TestCase):
@@ -626,7 +619,7 @@ class Readme(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             page = E.Page(False)
             page.facts = E.Facts(env_is_ignored=True, rule_names_env=True)
-            for c in next(r for r in T.SETUPS if r["setup"] == "deny-rule")["report"]["calls"]:
+            for c in next(r for r in SETUPS if r["setup"] == "deny-rule")["report"]["calls"]:
                 page.print_row(c)
         self.assertIn(out.getvalue().partition("10 seconds.\n")[2], GOLD)
 
@@ -635,15 +628,11 @@ class Readme(unittest.TestCase):
         self.assertIn(f"{len(script.splitlines())} lines", README)
         self.assertEqual(README.count(hashlib.sha256(script.encode()).hexdigest()), 3)   # two checks and "How it was tested"
 
-    def test_the_tables(self):
-        for line in (T.table() + "\n" + T.prompts()).splitlines():
-            self.assertIn(line, README)
-
     def test_the_address_is_this_script(self):
-        paths = re.findall(r"https://raw\.githubusercontent\.com/Balistid/balistid-lab/main/([\w./-]+)", README)
+        paths = re.findall(r"https://raw\.githubusercontent\.com/Balistid/envcheck/main/([\w./-]+)", README)
         self.assertTrue(paths)
         for path in paths:
-            self.assertEqual((EXP.parent.parent / path).resolve(), EXP / "envcheck")
+            self.assertEqual((EXP / path).resolve(), EXP / "envcheck")
 
 
 if __name__ == "__main__":

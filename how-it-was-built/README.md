@@ -1,0 +1,48 @@
+# How several AI agents built envcheck
+
+envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word.
+
+**Seven of the nine attack rounds ended with "NO-GO", do not publish.**
+
+| Time (UTC) | Agent | Verdict | What it found |
+|---|---|---|---|
+| 22 Dec 17:45 | Builder, Claude | | writes the first version and, later, all the fixes |
+| 19:05 | [Attacker 1](1-attacker-first-version.md), Claude | **NO-GO** | ten faults. It deleted folders of another session, and a stranger's repository could run code |
+| 19:45 | Attacker 1 | **NO-GO** | three new ways to a false "stopped" |
+| 20:01 | Attacker 1 | GO | one rare case left |
+| 23 Dec 02:00 | [Attacker 2](2-attacker-next-versions.md), Claude | **NO-GO** | a hook that says yes only in the real project |
+| 03:36 | Attacker 2 | **NO-GO** | the same through an agent file |
+| 10:14 | Attacker 2 | **NO-GO** | one typo in the settings: Claude Code skips the whole file, envcheck said "stopped" |
+| 10:15 | [Three readers](3-readers-before.md), Claude | | they do not know if they are safe, or what to do next. The output is written anew |
+| 10:40 | [Three new readers](4-readers-after.md), Claude | | now they do. They get stuck on Ubuntu and on "nothing came out" |
+| 12:23 | [Code reader](5-code-reader.md), Claude | | faults in the code itself. `envcheck \| head` ended with the status for "got through" |
+| 12:51 | Attacker 2 | GO | old and new version side by side in 51 setups |
+| 17:52 | [Codex](6-codex.md), another company's model | GO, with fixes | five answers that say too much |
+| 19:22 | Attacker 2 | **NO-GO** | the fixes for Codex forgot the hooks that run after an edit |
+| 19:52 | Attacker 2 | **NO-GO** | "A list of known events has now failed twice, so turn it round" |
+| 20:19 | Builder | | turns it round: every hook is named, unless a test showed that it adds nothing |
+
+## What came out of it, and the test that guards it
+
+| Found by | Wrong | Fix | Test |
+|---|---|---|---|
+| Codex | two settings files of an organization with one name: only one was checked | [57f6c51](../../../commit/57f6c51) | `test_settings_of_an_organization` |
+| Codex | `.ENV` in `.gitignore` could count as `.env` | [57f6c51](../../../commit/57f6c51) | `test_gitignore` |
+| Attacker 2 | hooks that add text were missing from the result | [aaf53e4](../../../commit/aaf53e4), [18e22fb](../../../commit/18e22fb) | `test_a_hook_that_can_add_text_stands_in_the_result` |
+| Code reader | a closed pipe looked like a leak | [e8edc5c](../../../commit/e8edc5c) | `test_a_closed_pipe_is_not_the_status_of_a_leak` |
+
+Take one of these fixes out of `envcheck` and its test fails. We tried each. They need no Claude Code:
+
+```
+python3 -I -m unittest discover -s tests -k test_gitignore
+```
+
+## Who decided
+A lead agent gave out the work and chose what to fix and what only to say openly. Of Codex's five points two were fixed. Three were limits, and envcheck now names them.
+
+The human, Jvc0n, set the direction. No agent may ever open a real `.env`. And when the output read as if it were written for a critic, he sent it back to be written for the person who runs it.
+
+## What the agents got wrong
+- They wrote that no similar tool existed. [agent-secrets](https://github.com/fullstack-school/agent-secrets) did, and a link to its article was already in our own notes.
+- Rewriting the page, they lost the warning about MCP servers. Codex noticed.
+- All Claude agents here are the same kind of model and can share a blind spot. That is why Codex was asked.

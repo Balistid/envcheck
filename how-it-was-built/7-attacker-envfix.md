@@ -97,3 +97,60 @@ N4 LOW, INTRODUCED-BY-FIX, CONFIRMED (ran): a 40 KB file of `echo echo …` take
 
 Docstring: true except for F8's two paths and, strictly, "never sends it" (N3). I did not recount "about 11 times". Settings refused: in seven setups I saw none refused that should pass.
 NEXT ROUND: none; N1 is checked by a test that fails on 201d5e9.
+
+## Brief from the lead, 25 December, 01:56
+
+Last and narrow round, only the change 1b5dadf's parent d1cce39..ee7f6ff on branch envfix (`git diff d1cce39 ee7f6ff -- envfix tests/test_envfix.py`). Reason: real installs failed in the sandbox with the right hosts, because the package managers may not write to their cache. envfix now adds fixed cache folders to sandbox.filesystem.allowWrite. I ran it end to end: with its settings npm, Go, Cargo, uv, pip and a git dependency install, and envcheck says 0 of 9.
+
+Questions:
+1. Can a hostile project get any other folder, or more than the table says, into allowWrite: manifests by name, a symlink in the project or behind `~/.npm/_cacache` (for example a link to ~/.ssh or ~/bin), HOME odd or unset, existing allowWrite entries that are only passed on? What does Claude Code 2.1.358 do with an allowed folder that is a symlink?
+2. Does an added folder open a way to the .env, to a credential (~/.npmrc, ~/.cargo/credentials.toml, ~/.config/uv), to a folder on PATH or to a shell start file? What exactly can a sandboxed command change there that later runs outside, and is the price in the output said clearly and correctly?
+3. Are the person's denyWrite and Edit rules always respected? Is anything of theirs dropped or loosened, also with denyRead entries, which the docs say can make Claude Code ignore a project's allowWrite?
+4. A false statement in the docstring or the new output lines? The `mkdir -p` line: can a project change what it prints?
+
+Same rules: cage, made-up home, no network, no real model, change nothing in the repository, under 200 MB of temporary files, waits of at most 4 minutes. At most 20 lines, verdict first, only what changes a decision. It is published word for word, so no private paths. Last line `` or a finding.
+
+## Report, 25 December, 01:59
+
+NO-GO until N1 is fixed, which is a small change to `is_read_only()`. Everything below was run with Claude Code 2.1.358 and a local fake API in bubblewrap, unless marked as read.
+
+N1 HIGH, IN-CHANGE, CONFIRMED. Class: BUG; FIX-RISK: decision(what may be read and written); Invariant: no added folder lies under a deny of the person.
+- Reading: a folder in `allowWrite` becomes readable again. With `denyRead: ["~/"]` (the docs' own example) or `["~/go"]`, or the rule `Read(~/go/**)`, a sandboxed program could not read `~/go/pkg/mod/private.txt`. With `~/go/pkg` added it could, and the output does not say so. The exposure is limited to the cache folders, which can hold private modules. A deny on the exact file, or on `~/go` in `credentials.files`, still held.
+- Writing: `denyWrite: ["~/.npm/_cacache/*"]` or `Edit(~/.npm/_cacache/*)` does not stop envfix from adding the folder, and then writing there works. A deny on `~/.npm` and one on a single file inside both held.
+- Fix: in `is_read_only()` also use `denyRead` and `Read(...)` deny rules, and strip a final `/*` as well as `/**`. Leave the folder out and say why.
+
+N2 MED, IN-CHANGE, CONFIRMED: the price is understated. Class: BUG; FIX-RISK: plain; Invariant: the output names what can run later. It says "a later install or build". After I changed a file in `~/.cache/uv`, an already installed environment of another project ran the changed code at once, and so did `uvx`. I saw the first on tmpfs, where uv seems to hard-link; ext4 is probably the same, disks with copy-on-write not (inferred). Go keeps downloaded toolchains under `~/go/pkg/mod`; I could not show a planted one running offline.
+Fix: "What is changed there can later run outside the sandbox with all your rights, also in other projects: at a build, with uvx, and with uv even in environments that are already installed."
+
+N3 MED, PRE-EXISTING, CONFIRMED: a cloned project's allow rule `Edit(~/bin/**)` lets sandboxed commands write to `~/bin`, a usual PATH folder. "ALREADY THERE" lists `allowWrite` but not this rule. Class: BUG; FIX-RISK: plain; Invariant: every setting that opens a write is listed. Fix: list `Edit(...)` allow rules and `additionalDirectories` (the latter only read in the docs).
+
+N4 LOW, IN-CHANGE: if `~/.npm/_cacache` is a link, to `~/bin` or `~/.ssh` for example, 2.1.358 lets nothing be written, neither there nor at the target. That is safe, but envfix says "It is there." (read) and the install fails. Fix: name the link.
+
+1. A hostile project can only choose among the six folders in the table, by having files with those names. A link placed inside the cache does not lead out, and the cache folder cannot be moved. Its own `allowWrite` entries pass through and are listed.
+2. No added folder contains the `.env`, `~/.npmrc`, `~/.cargo/credentials.toml`, `~/.config/uv`, a PATH folder or a shell start file (read from the table).
+4. The `mkdir -p` line is built from the table only, so a project cannot change its text (read). I found no false docstring sentence in this change.
+Not checked: HOME unset or odd, macOS, moved caches (GOPATH, CARGO_HOME, UV_CACHE_DIR), real installs.
+NEXT ROUND: reply, for N1 only.
+
+## Brief from the lead, 25 December, 02:13
+
+Final reply round, commit 74ebb5a on branch envfix against ee7f6ff (only envfix and tests/test_envfix.py). The builder says N1 to N4 are fixed; he tested which folders get added, not the readability with the real client.
+
+1. N1: repeat your inputs with the real client 2.1.358: denyRead ["~/"], ["~/go"], Read(~/go/**), denyWrite ["~/.npm/_cacache/*"], Edit(~/.npm/_cacache/*), in the project's, the local and the user's settings file. Is the folder left out and named, and does the private file stay unreadable with the printed settings? Two or three forms of your own that could slip through.
+2. The other way round: does an ordinary setup (Read(./.env), Read(./.env.*), Read(**/.env), Edit(./dist/**), denyRead ["~/.ssh"]) still get its cache folder? A fix that always leaves it out would be useless.
+3. N2, N3, N4: closed or not, one line each.
+
+Same rules. At most 12 lines, verdict first; published word for word, no private paths. Last line ``.
+
+## Report, 25 December, 02:14
+
+Verdict: GO, CLOSED (74ebb5a). One new LOW, which needs no further round. Run in bubblewrap with Claude Code 2.1.358 and a local fake API.
+F-N1 CONFIRMED (ran): all five of your forms in all three settings files, 15 runs. Each time the denied folder is left out and the output data names the entry and its file. `~/go/pkg/mod/private.txt` stayed unreadable for a program under all nine read denies, and no write into `~/.npm/_cacache` worked under all six write denies. The other cache folders were still added, except with `denyRead: ["~/"]`, which covers them all.
+My own forms: `Read(//home/dev/go/**)` leaves the folder out. `denyRead` with `~/go/**/private.txt` or `~/**/*.txt`, and `Read(~/**/private.txt)`, do not, but the client still refused to read the file. `Read(//**/*.txt)` does not protect the file from a sandboxed program with or without the added folders, so that is not envfix's doing.
+Ordinary setup CONFIRMED (ran): with your four rules and `denyRead: ["~/.ssh"]`, in each of the three files, `~/go/pkg`, `~/.cache/go-build` and `~/.npm/_cacache` were all added, and writing to the first and the last worked.
+N2 CONFIRMED (read): the output now names builds, `uvx`, installed uv environments, other projects and "all your rights".
+N3 CONFIRMED (ran): `Edit(~/bin/**)`, `Edit(//home/dev/bin/**)`, `Write(a/../../../bin/**)` and `additionalDirectories` outside the project are listed; `Edit(src/**)` is not, rightly.
+N4 CONFIRMED (ran): a linked cache folder is reported as a link with "The install will fail in the sandbox".
+New: N5 LOW, INTRODUCED-BY-FIX no, left over from N1, CONFIRMED (ran). Class: BUG; FIX-RISK: decision(which folder is added). With `denyWrite: ["~/.npm/**/x"]` or `["~/**/x"]` the folder is added, and a new file `x` can then be written there. The docs say wildcards work in fewer places on Linux. Smallest fix: treat a write deny whose wildcard can reach into the folder as a deny, or say so in the output.
+Not checked: macOS, HOME unset or odd, real installs, the full printed page (I tested the functions behind it), the builder's tests.
+NEXT ROUND: none

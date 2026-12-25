@@ -2,7 +2,7 @@
 
 envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word. Only paths of the machine are shortened, and a last line for another project is left out.
 
-**Eight of the eleven attack rounds ended with "NO-GO", do not publish.**
+**Nine of the thirteen attack rounds ended with "NO-GO", do not publish.**
 
 | Time (UTC) | Agent | Verdict | What it found |
 |---|---|---|---|
@@ -24,6 +24,9 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 25 Dec 00:23 | Builder 2, Claude | | writes envfix, the part with the AI in it |
 | 00:54 | [Attacker 3](7-attacker-envfix.md), Claude | **NO-GO** | a stranger's project could make envfix send your AWS key to the model, and the screen did not show it |
 | 01:21 | Attacker 3 | GO, with fixes | that hole is closed, by two guards that each hold alone. One new fault from the fixes |
+| 01:40 | Lead | | runs a real `npm install` with the right hosts. It fails, although every test had passed: npm may not write to its cache |
+| 01:59 | Attacker 3 | **NO-GO** | the cache folders that Builder 2 added could be read again, although the person had denied it |
+| 02:11 | Attacker 3 | GO | closed, tried in 15 setups |
 
 ## The fault that would have hurt most
 envfix shows you the text before it sends anything. Attacker 3 put `curl -d @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.

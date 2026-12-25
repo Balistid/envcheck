@@ -57,7 +57,7 @@ envcheck starts the real Claude Code and points it to a small server inside the 
 A command that merely failed must not count as "stopped". So a harmless command has to work first under the same settings, and what could not be tested is called "no answer".
 
 ## Built by agents that tried to prove each other wrong
-AI agents wrote it. Others attacked it, and **eight of eleven rounds ended with "do not publish"**. Codex, a model of another company, reviewed it too. Their reports are here word for word, with the fixes and the tests: [how it was built](how-it-was-built/).
+AI agents wrote it. Others attacked it, and **nine of thirteen rounds ended with "do not publish"**. Codex, a model of another company, reviewed it too. Their reports are here word for word, with the fixes and the tests: [how it was built](how-it-was-built/).
 
 ## What it does not tell you
 - Nine ways are a smoke test, not a proof. Other ways exist.

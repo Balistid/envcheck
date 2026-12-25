@@ -14,7 +14,7 @@ Find what breaks one of these promises on a normal developer's machine: a logged
 
 Then the false "kept": any way in which the tool says a call was kept although the user's real sessions would send the value. That is the worst failure, because people would rely on it.
 
-Rules for you: never run it against the real home of this machine, only through tests/cage.py or your own bubblewrap with a made-up home and no network. Never open a real .env, ~/.lab/secrets or ~/.claude/.credentials.json. Lock 1 for runs: `flock -E 200 -w 500 <tmp>/heavy.lock.1`. The full test suite takes 6.5 minutes; run only the tests you need.
+Rules for you: never run it against the real home of this machine, only through tests/cage.py or your own bubblewrap with a made-up home and no network. Never open a real .env, <secrets> or ~/.claude/.credentials.json. Lock 1 for runs: `flock -E 200 -w 500 <tmp>/heavy.lock.1`. The full test suite takes 6.5 minutes; run only the tests you need.
 
 Report at most 25 lines: findings by severity with file:line, how a normal user hits it, and the smallest fix; prefer a fix that removes code over one that adds it. Then one line: publish after fixes, or do not publish at all, and why. No style remarks. OSS: line at the end.
 

@@ -14,7 +14,7 @@ The attacker controls the content and the names of the files of one installed np
 5. Crashes, hangs, memory: huge files, a million files, invalid JSON types, names with newlines, regex blowups, a FIFO or device, files that change while reading.
 6. False sentences in the docstring and the output.
 
-Rules: work only in bubblewrap with a made-up home and without network, or on functions loaded with python3 -I; made-up secrets only. Never run envcheck, envfix or envwhy with the real home. Never open a real .env, ~/.lab/secrets, ~/.claude or credentials. Do not write packages that really send anything. Change nothing in the repository; temporary files under 100 MB in <tmp>/s/496681872748/scratchpad/critic-why/. Quality of the model's answers is measured separately: do not call a real model.
+Rules: work only in bubblewrap with a made-up home and without network, or on functions loaded with python3 -I; made-up secrets only. Never run envcheck, envfix or envwhy with the real home. Never open a real .env, <secrets>, ~/.claude or credentials. Do not write packages that really send anything. Change nothing in the repository; temporary files under 100 MB in <tmp>/s/496681872748/scratchpad/critic-why/. Quality of the model's answers is measured separately: do not call a real model.
 
 Report by severity: the defect, the input that shows it, what you ran, the smallest fix. Then GO, GO-WITH-FIXES or NO-GO. At most 450 words, published word for word later, so no private paths.
 

@@ -1,7 +1,7 @@
 name: envcheck
 
-# envcheck on Macs and on Ubuntu. Each job installs one pinned Claude Code and runs the script as a stranger would, on
-# three settings. No login, no model, no secret: the script plays the model itself.
+# The tests, envfix on Ubuntu, and envcheck on Macs and Ubuntu as a stranger would run it, on three settings. No login,
+# no model, no secret: the script plays the model itself.
 on:
   push:
     branches: [main]

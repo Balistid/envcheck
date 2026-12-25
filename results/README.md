@@ -1,9 +1,9 @@
 # What was measured
-Every number in the README and in [DETAILS.md](../DETAILS.md) comes from these files.
+Most numbers in the README and in [DETAILS.md](../DETAILS.md) come from these files.
 
 | | What is in it | Where it is explained |
 |---|---|---|
-| [envcheck](envcheck/) | the nine ways under five setups, on Linux, two Macs and Ubuntu | [How it was tested](../DETAILS.md#how-it-was-tested) |
+| [envcheck](envcheck/) | the nine ways: five setups on Linux, fewer on two Macs and Ubuntu; also permission prompts and 63 rules | [How it was tested](../DETAILS.md#how-it-was-tested) |
 | [envfix](envfix/) | 8 made-up and 20 real projects: the plans, the runs, the scripts | [envfix](../DETAILS.md#envfix) |
 | [envwhy](envwhy/) | 24 poisoned packages, 22 honest hosts, 7 for telemetry and the like: the locked plan, its amendments, all answers | [envwhy](../DETAILS.md#envwhy) |
 

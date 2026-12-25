@@ -82,9 +82,10 @@ function parcel(g, x, y, size, label, {lid = 0, gray = false} = {}) {
   });
 }
 function bubble(g, text, x, y, scale, room) {
-  let f = 19; g.font = `${f}px ui-monospace, Menlo, Consolas, monospace`; f = Math.min(f, f * room / g.measureText(text).width); g.font = `${f}px ui-monospace, Menlo, Consolas, monospace`;
-  const w = g.measureText(text).width + 28, cx = Math.max(w / 2 + 6, x) - x;
-  put(g, x, y, Math.max(.01, scale), 0, () => { rect(g, cx - w / 2, -46, w, 38, 9, C.ink); g.beginPath(); g.moveTo(-8, -9); g.lineTo(8, -9); g.lineTo(0, 1); g.fillStyle = C.ink; g.fill(); write(g, text, cx, -27 + f * .33, g.font, C.navy); });
+  const mono = size => `${size}px ui-monospace, Menlo, Consolas, monospace`; let f = 19; g.font = mono(f);
+  while (f > 12 && g.measureText(text).width > room) g.font = mono(--f);
+  const w = g.measureText(text).width + 36, cx = Math.max(w / 2 + 8, x) - x;
+  put(g, x, y, Math.max(.01, scale), 0, () => { rect(g, cx - w / 2, -46, w, 38, 9, C.ink); g.beginPath(); g.moveTo(-8, -9); g.lineTo(8, -9); g.lineTo(0, 1); g.fillStyle = C.ink; g.fill(); write(g, text, cx, -27 + f * .33, mono(f), C.navy); });
 }
 function burst(g, x, y, p, r, color) {
   if (p <= 0 || p >= 1) return;
@@ -112,7 +113,7 @@ class Stage {
   }
   paint() {
     if (!this.draw || !this.canvas.width) return;
-    const s = this.canvas.width / this.w; this.g.setTransform(s, 0, 0, s, 0, 0); this.g.clearRect(0, 0, this.w, this.h); this.draw(this.g, this.time);
+    const s = this.canvas.width / this.w; this.g.setTransform(s, 0, 0, s, 0, 0); this.g.textRendering = "geometricPrecision"; this.g.clearRect(0, 0, this.w, this.h); this.draw(this.g, this.time);
   }
 }
 document.addEventListener("visibilitychange", () => stages.forEach(s => s.wake()));
@@ -151,7 +152,7 @@ function playTries(stage, setup, rows, done) {
     agent(g, x, y, 112, {run, face, turn, clock: t, wave: t < FIRST ? 1 : 0});
     if (held) key(g, x + 2, y - 142, 56);
     if (row) {
-      if (u < .92) bubble(g, row.call, home, ground - (row.through && u > .6 ? 176 : 150), back(seg(u, 0, .1)), 340);
+      if (u < .92) bubble(g, row.call, home, ground - (row.through && u > .6 ? 176 : 150), back(seg(u, 0, .1)), wide > 900 ? 420 : 330);
       if (u > .5) { g.save(); g.globalAlpha = 1 - seg(u, .86, 1); row.through ? write(g, "got through", far, ground - 160, "600 24px Text, sans-serif", C.amber) : write(g, row.why, (setup === "none" ? far - 60 : wall) - 20, 60, "600 24px Text, sans-serif", C.ink, "right"); g.restore(); }
       if (!row.through) burst(g, (setup === "none" ? far - 60 : wall) + (sandbox ? 18 : -8), ground - 52, seg(u, .5, .76), 62, C.ink);
     }

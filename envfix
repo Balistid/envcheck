@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Existing tool: Claude Code itself asks for each new host while you work, and in auto mode names
 # the hosts of a command (docs of 22 Dec 2026). This script looks for them in the project before.
-"""Keep Claude Code off your .env and let common installs work: an AI proposes, a test decides.
+"""Keep Claude Code off your .env and let common installs work: an AI proposes, code decides.
 
     envfix [project] [--dry-run] [--yes] [--model MODEL] [--json]
 

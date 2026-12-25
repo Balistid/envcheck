@@ -47,6 +47,8 @@ def main():
         ok, said = INSTALL["run"]("shop", with_hosts(settings, hosts, "no cache" not in name))
         out["ways"][name] = {"hosts": hosts, "installed": ok, "said": said}
         print(name, hosts, "WORKS" if ok else "FAILS", said, flush=True)
+    report.pop("notes_of_the_ai")       # the AI writes in the language of your own Claude Code
+    for host in [*report["hosts"].values(), *report["in_doubt"].values()]: host.pop("why")
     (HERE / "one_project.json").write_text(json.dumps(out, indent=1) + "\n")
     print("in doubt", list(report["in_doubt"]), "refused", list(report["refused"]), report["before"]["got_through"], report["after"]["got_through"])
 

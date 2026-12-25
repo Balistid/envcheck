@@ -115,6 +115,8 @@ Three runs of each, with the same answers each time ([rows](results/prompts.json
 ## On a Mac
 The same answers as on Linux, on macOS 26 with [Apple silicon](results/macos-26-arm64.txt) and macOS 15 on [Intel](results/macos-15-intel.txt), with the Python 3.9 that a Mac brings and with 3.14.
 
+envcheck stops after 55 seconds. On a slow machine, such as the Intel Macs that GitHub lends out, that is sometimes not enough for all nine ways. Then it says "no answer" for the rest and never "stopped". Run it again when the machine has less to do.
+
 ## On Ubuntu the sandbox needs more
 GitHub's Ubuntu machines, with `bubblewrap` and `socat` installed, one run each:
 

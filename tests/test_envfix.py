@@ -251,19 +251,19 @@ class Settings(unittest.TestCase):
         E = importlib.util.module_from_spec(importlib.util.spec_from_loader("envcheck", loader))
         loader.exec_module(E)
         names = [".env", ".env.local"]
-        self.assertEqual(F.build_settings({}, names, []), E.suggested_settings(names))
+        self.assertEqual(F.build_settings({}, names, [], {}), E.suggested_settings(names))
         self.assertEqual(F.OTHER_ENV_FILE, E.OTHER_ENV_FILE)
 
     def test_nothing_of_the_person_goes_or_gets_looser(self):
         own = {"model": "x", "permissions": {"allow": ["Bash(ls)"], "deny": ["Read(./secret)", "Bash(curl *)"]},
-               "sandbox": {"enabled": False, "allowUnsandboxedCommands": True, "failIfUnavailable": False, "filesystem": {"denyRead": ["~/x"]}, "credentials": {"files": [{"path": "./k", "mode": "deny"}]},
+               "sandbox": {"enabled": False, "allowUnsandboxedCommands": True, "failIfUnavailable": False, "filesystem": {"denyRead": ["~/x"], "allowWrite": ["~/y"]}, "credentials": {"files": [{"path": "./k", "mode": "deny"}]},
                            "network": {"allowedDomains": ["a.example"], "deniedDomains": ["b.example"]}}}
         before = json.dumps(own)
-        new = F.build_settings(own, [".env"], [HOST])
+        new = F.build_settings(own, [".env"], [HOST], {"~/go/pkg": {}})
         self.assertEqual(json.dumps(own), before)
         self.assertEqual(new["permissions"], {"allow": ["Bash(ls)"], "deny": ["Read(./secret)", "Bash(curl *)", "Read(./.env)"]})
         self.assertEqual(new["model"], "x")
-        self.assertEqual(new["sandbox"], {"enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True, "filesystem": {"denyRead": ["~/x"]},
+        self.assertEqual(new["sandbox"], {"enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True, "filesystem": {"denyRead": ["~/x"], "allowWrite": ["~/y", "~/go/pkg"]},
                                           "credentials": {"files": [{"path": "./k", "mode": "deny"}, {"path": "./.env", "mode": "deny"}]},
                                           "network": {"allowedDomains": ["a.example", HOST], "deniedDomains": ["b.example"]}})
 
@@ -334,6 +334,7 @@ class Loop(Caged):
         code = self.run_it("--yes", claude=[proposals(proposal(HOST, line=2)), verdicts(npm_corp_example=True)])
         self.assertEqual(code, 0, self.out)
         self.assertIn(HOST, self.checked[-1]["files"][".claude/settings.json"])   # the settings with the host were tested too
+        self.assertIn("~/.npm/_cacache", self.checked[-1]["files"][".claude/settings.json"])
         for text in ("5 of 9 got through before, 0 of 9 now", f'"allowedDomains": [ "{HOST}" ]', '"Read(./x)", "Read(./.env)"', f"{HOST} package.json, line 2", "npm install", "2 calls", "$0.02"):
             self.assertIn(text, self.out)
         self.assertNotIn("ownvalue", self.out)
@@ -502,7 +503,7 @@ class Loop(Caged):
         self.assertIn("The cause: sandbox.allowUnsandboxedCommands is true in ~/.claude/settings.json.", self.out)
 
     def test_a_wrong_form_is_named(self):
-        for place, wrong in (("sandbox.network.allowedDomains", {"sandbox": {"network": {"allowedDomains": "x"}}}), ("sandbox.network.allowedDomains", {"sandbox": {"network": [1]}}),
+        for place, wrong in (("sandbox.network.allowedDomains", {"sandbox": {"network": {"allowedDomains": "x"}}}), ("sandbox.network.allowedDomains", {"sandbox": {"network": [1]}}), ("sandbox.filesystem.denyWrite", {"sandbox": {"filesystem": {"denyWrite": "x"}}}),
                              ("permissions.deny", {"permissions": {"deny": [7]}})):
             self.put(self.project / ".claude/settings.json", wrong)
             self.assertEqual((self.run_it("--yes"), self.asked), (2, []), wrong)
@@ -552,6 +553,75 @@ class Loop(Caged):
         self.assertIn(f'"{HOST}": "refused"', self.asked[1]["stdin"])
         self.assertNotIn("settings deny", self.asked[1]["stdin"])
         self.assertIn(f"{HOST} your own settings deny it", self.out)
+
+    def folders(self, **files):
+        """The folders that envfix adds for a project with these files, each with whether it is missing."""
+        for name in ("package.json", "pyproject.toml", "go.mod", "Cargo.toml"):
+            (self.project / name).unlink(missing_ok=True)
+        for name in files.get("names", ()):
+            self.put(self.project / name, "x")
+        (self.log / "claude").unlink(missing_ok=True)
+        self.assertEqual(self.run_it("--yes", "--json", claude=[proposals()]), 0)
+        self.assertEqual(self.report["settings"]["sandbox"].get("filesystem", {}).get("allowWrite", []), files.get("own", []) + list(self.report["folders"]))
+        for name in files.get("names", ()):
+            (self.project / name).unlink()
+        return {folder: row["missing"] for folder, row in self.report["folders"].items()}
+
+    def test_the_folders_that_installs_write_to(self):
+        cargo = {"~/.cargo/registry": True, "~/.cargo/git": True}
+        for names, folders in ((["package.json"], {"~/.npm/_cacache": True}), (["package.json", "package-lock.json"], {"~/.npm/_cacache": True}),
+                               (["package.json", "yarn.lock"], {}), (["package.json", "pnpm-lock.yaml"], {}), (["package.json", "bun.lock"], {}), (["package.json", "bun.lockb"], {}),
+                               (["go.mod"], {"~/go/pkg": True, "~/.cache/go-build": True}), (["Cargo.toml"], cargo), (["pyproject.toml"], {}), (["pyproject.toml", "uv.lock"], {"~/.cache/uv": True}),
+                               (["composer.json", "Gemfile", "requirements.txt"], {}), (["Cargo.toml", "package.json"], {"~/.npm/_cacache": True, **cargo})):
+            self.assertEqual(self.folders(names=names), folders, names)
+
+    def test_a_missing_folder_has_its_command_and_one_that_is_there_has_none(self):
+        (self.home / ".cargo/registry").mkdir(parents=True)
+        self.put(self.project / "Cargo.toml", "x")
+        (self.project / "package.json").unlink()
+        self.assertEqual(self.run_it("--yes", claude=[proposals()]), 0)
+        part = self.out.partition("FOLDERS ADDED, so that installs can write their cache")[2]
+        self.assertIn("~/.cargo/registry Cargo.toml: its cache It is there.", part)
+        self.assertIn("~/.cargo/git Cargo.toml: its cache Missing. First run this, outside of the sandbox: mkdir -p ~/.cargo/git", part)
+        self.assertNotIn("mkdir -p ~/.cargo/registry", self.out)
+        self.assertIn("a command in the sandbox can change what lies there, and a later install or build outside of it may use that", part)
+        self.assertFalse((self.home / ".cargo/git").exists())
+
+    def test_what_the_person_forbids_to_write_is_not_added(self):
+        for own in (["~/.npm"], ["~/.npm/"], ["~/.npm/**"], ["~/.npm/_cacache"], ["~/.npm/_cacache/**"], ["~/**"], ["/home/dev/.npm"], ["//home/dev/.npm"], ["../../.npm"], ["../.npm"], ["/"], ["~/.n*"], ["~/linked"]):
+            (self.home / "linked").unlink(missing_ok=True)
+            (self.home / "linked").symlink_to(".npm")
+            for path in (self.project / ".claude/settings.json", self.project / ".claude/settings.local.json", self.home / ".claude/settings.json"):
+                self.put(path, {"sandbox": {"filesystem": {"denyWrite": own}}})
+                # work/app is two levels below the home, ~/.claude is one
+                if own not in (["../../.npm"], ["../.npm"]) or (own == ["../../.npm"]) == (path.parent.parent == self.project):
+                    self.assertEqual(self.folders(names=["package.json"]), {}, (own, path))
+                path.unlink()
+        for rule, folders in (("Edit(~/.npm/**)", {}), ("Edit(//home/dev/.npm)", {}), ("Edit(/**)", {"~/.npm/_cacache": True}), ("Read(~/.npm)", {"~/.npm/_cacache": True})):
+            self.put(self.project / ".claude/settings.json", {"permissions": {"deny": [rule]}})
+            self.assertEqual(self.folders(names=["package.json"]), folders, rule)
+        self.put(self.project / ".claude/settings.json", {"sandbox": {"filesystem": {"denyWrite": ["~/.npmrc", "~/.npm/_cacache/x", "./.npm"]}}})
+        self.assertEqual(self.folders(names=["package.json"]), {"~/.npm/_cacache": True})
+
+    def test_the_own_folders_stay_and_add_nothing_to_the_table(self):
+        own = ["/srv/x", "~/.ssh; rm -rf ~"]
+        self.put(self.project / ".claude/settings.json", {"sandbox": {"filesystem": {"allowWrite": own}}, "folders": {"~/.ssh": {}}, "CACHES": {"package.json": ["~/.ssh"]}})
+        self.assertEqual(self.folders(names=["package.json"], own=own), {"~/.npm/_cacache": True})
+        self.assertIn('allowWrite: "~/.ssh; rm -rf ~" in .claude/settings.json', self.report["already_there"])
+        self.assertNotIn("folders", json.dumps(self.report["settings"]))
+        self.put(self.project / "package.json", "x")
+        (self.log / "claude").unlink()
+        self.run_it("--yes", claude=[answer({"proposals": [], "notes": [], "folders": ["~/.ssh"]}), proposals()])
+        self.assertEqual([line for line in self.raw.splitlines() if "mkdir" in line], ["      mkdir -p ~/.npm/_cacache"])
+
+    def test_the_folders_are_tested_too(self):
+        self.assertEqual(self.run_it("--yes", claude=[proposals()]), 0)
+        self.assertIn("~/.npm/_cacache", self.checked[-1]["files"][".claude/settings.json"])
+
+    def test_the_output_says_what_it_does_not_know(self):
+        self.run_it("--yes", claude=[proposals()])
+        for text in ("does not know: pnpm, Bun, Bundler", "api.github.com and codeload.github.com for Composer", "ask Claude to run the install"):
+            self.assertIn(text, self.out)
 
     def test_an_own_port_is_not_widened(self):
         for own in (f"{HOST}:443", f"*.corp.example:443", HOST.upper()):

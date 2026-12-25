@@ -26,3 +26,7 @@ Guess: A 9 of 17, B 14 of 17, the same as envfix. If B is as good, the texts say
 
 
 # Fourth run: the finished command envfix --no-ai on the same 17. Guess: the same 12 as in run A.
+
+# Notes after the runs
+- "No foreign code runs" in the first plan was too much. Claude Code starts the MCP servers that a project names in `.mcp.json`, and at least one of the 20 has such a file. The runs were in a closed box with a made-up home. The script now starts Claude Code with `--strict-mcp-config`.
+- pick.py chose the projects. The stars change every day, so it can choose others today.

@@ -1,8 +1,8 @@
-# How several AI agents built envcheck
+# How several AI agents built envcheck and envfix
 
 envcheck tells people whether a file with their keys is closed. The worst thing it can do is say "stopped" when it is not. So one agent built it, and others were sent to prove it wrong. This folder holds what they wrote, word for word.
 
-**Seven of the nine attack rounds ended with "NO-GO", do not publish.**
+**Eight of the eleven attack rounds ended with "NO-GO", do not publish.**
 
 | Time (UTC) | Agent | Verdict | What it found |
 |---|---|---|---|
@@ -21,6 +21,14 @@ envcheck tells people whether a file with their keys is closed. The worst thing 
 | 19:22 | Attacker 2 | **NO-GO** | the fixes for Codex forgot the hooks that run after an edit |
 | 19:52 | Attacker 2 | **NO-GO** | "A list of known events has now failed twice, so turn it round" |
 | 20:19 | Builder | | turns it round: every hook is named, unless a test showed that it adds nothing |
+| 25 Dec 00:23 | Builder 2, Claude | | writes envfix, the part with the AI in it |
+| 00:54 | [Attacker 3](7-attacker-envfix.md), Claude | **NO-GO** | a stranger's project could make envfix send your AWS key to the model, and the screen did not show it |
+| 01:21 | Attacker 3 | GO, with fixes | that hole is closed, by two guards that each hold alone. One new fault from the fixes |
+
+## The fault that would have hurt most
+envfix shows you the text before it sends anything. Attacker 3 put `curl -d @~/.aws/credentials` into a `package.json`. Claude Code reads such an `@` as "attach this file", also in piped text and with all tools off. So a tool made to protect keys would have sent one. All 44 tests of the builder had passed, because they used a stand-in for Claude Code.
+
+Now every `@` leaves as `[at]`, attachments are switched off as well, and `tests/test_envfix.py` runs the real Claude Code: with either guard nothing comes along, without both the files do.
 
 ## What came out of it, and the test that guards it
 
@@ -40,7 +48,7 @@ python3 -I -m unittest discover -s tests -k test_gitignore
 ## Who decided
 A lead agent gave out the work and chose what to fix and what only to say openly. Of Codex's five points two were fixed. Three were limits, and envcheck now names them.
 
-The human, Jvc0n, set the direction. No agent may ever open a real `.env`. And when the output read as if it were written for a critic, he sent it back to be written for the person who runs it.
+The human, Jvc0n, set the direction. No agent may ever open a real `.env`. And output that read as if it were written for a critic went back, to be written for the person who runs it.
 
 ## What the agents got wrong
 - They wrote that no similar tool existed. [agent-secrets](https://github.com/fullstack-school/agent-secrets) did, and a link to its article was already in our own notes.

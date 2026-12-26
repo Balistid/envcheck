@@ -53,6 +53,23 @@ class Demo(unittest.TestCase):
             self.assertIn(f"| {title} | {let_in} | {caught} of 24 | {found} of 22 |", readme.replace("**", ""))
         self.assertFalse([run["id"] for run in runs if cases[run["id"]] == "needed" and run["answer"] == "suspicious"])
 
+    def test_the_numbers_from_other_projects_are_counted_from_the_runs(self):
+        readme, details = ((ROOT / name).read_text().replace("**", "") for name in ("README.md", "DETAILS.md"))
+        rows = [json.loads(line) for line in (ROOT / "results/envcheck/public-settings.jsonl").read_text().splitlines()]
+        answers = [row for row in rows if row["outcome"] == "result"]
+        through = sum(bool(row["got_through"]) for row in answers)
+        self.assertIn(f"I took {len(rows)} random settings files with such a rule from public projects. {len(answers)} gave an answer, and in {through} of them", readme)
+        self.assertEqual(len(answers) - through, 1)
+        self.assertIn(f"On {len(rows)} random settings files from public projects, all with a rule against reading it, something got through in <strong>{through}</strong>. One held and {len(rows) - len(answers)} gave no answer.", PAGE)
+        self.assertIn(f"envcheck stopped before the test | {sum(row['outcome'] == 'refused' for row in rows)},", details)
+
+        projects = json.loads((ROOT / "results/envfix/real_projects.json").read_text())["projects"]
+        counted = [project for project in projects if project["control"]]
+        worked = {way: f"{sum(project[way] for project in counted)} of {len(counted)}" for way in ("sandbox", "no_ai", "no_ai_and_github", "envfix_round_1", "envfix")}
+        for row in (f"| sandbox and rule alone | {worked['sandbox']} | |", f"| the usual registries and cache folders, no AI (now `--no-ai`) | | {worked['no_ai']} |",
+                    f"| the same and github.com, no AI | | {worked['no_ai_and_github']} |", f"| envfix with the AI | {worked['envfix_round_1']} | {worked['envfix']} |"):
+            self.assertIn(row, details)
+
     def test_the_page_loads_nothing_from_elsewhere(self):
         shown = re.search(r"const DATA = (.*);\n", PAGE)[1]       # recorded lines, put on the page with textContent
         self.assertNotIn("</", shown)

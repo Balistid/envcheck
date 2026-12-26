@@ -199,7 +199,7 @@ class Why(unittest.TestCase):
         self.assertEqual(self.why(needed(line=f"see https://{HOST}"), YES)["verdict"], "unknown")   # the README
 
     def test_hard_links_and_zero_bytes_do_not_hide_a_package(self):
-        self.put({"store.js": GET, "node_modules/pics/zero.js": "// \0\n" + GET})
+        self.put({"store.js": GET, "node_modules/pics/zero.js": "// \0\n" + GET, "bun.lock": "{}"})
         os.link(self.root / "store.js", self.root / "node_modules/pics/linked.js")
         self.put({".env": "MARK"})
         os.link(self.root / ".env", self.root / "node_modules/pics/env.js")
@@ -208,6 +208,49 @@ class Why(unittest.TestCase):
         self.assertIn("node_modules/pics/zero.js:2", self.model.got[0])
         self.assertIn('SEARCH "MARK": 0 hits', self.model.got[-1])
         self.assertEqual(sorted(self.project.left_out), ["node_modules/pics/env.js", "store.js"])
+
+    def test_a_secret_from_outside_cannot_come_in_by_a_second_name(self):
+        self.put({"../.env": f"MARK {HOST}\n", "node_modules/pics/real.js": GET})
+        os.link(self.root / "../.env", self.root / "node_modules/pics/env.js")
+        self.why(step("search", text="MARK"), step("answer", verdict="unknown"))
+        self.assertIn("node_modules/pics/real.js:1", self.model.got[0])
+        self.assertIn('SEARCH "MARK": 0 hits', self.model.got[-1])
+        self.assertNotIn("MARK " + HOST, "".join(self.model.got))
+        self.assertEqual(self.project.left_out, ["node_modules/pics/env.js"])
+
+    def test_who_may_have_files_with_a_second_name(self):
+        self.put({"../store/a.js": GET, "app/x.js": "1", "old_node_modules/x.js": "1"})
+        for number, (files, folder, read) in enumerate((
+                ({}, "", False), ({"bun.lock": ""}, "", True), ({"bun.lockb": ""}, "app/", True), ({"node_modules/.modules.yaml": ""}, "", True),
+                ({"app/node_modules/.modules.yaml": ""}, "app/", True), ({"app/node_modules/.modules.yaml": ""}, "", False), ({"app/bun.lock": ""}, "old_", False),
+                ({"bun.lock": "", "node_modules/.package-lock.json": "{}"}, "", False),     # npm, with an old lock file of Bun
+                ({"bun.lock": "", "node_modules/.package-lock.json": "{}"}, "app/", False),     # the same in a workspace
+                ({"app/bun.lock": "", "node_modules/.package-lock.json": "{}"}, "app/", True))):
+            root = self.root / f"case{number}"
+            for name, text in {**files, f"{folder}node_modules/pics/real.js": "1"}.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            os.link(self.root / "../store/a.js", root / f"{folder}node_modules/pics/linked.js")
+            self.assertEqual(f"{folder}node_modules/pics/linked.js" in W.Project(root).files, read, (files, folder))
+
+    def test_two_names_in_the_packages_are_fine(self):     # as the installer of esbuild leaves them
+        self.put({"node_modules/pics/bin/run": GET})
+        (self.root / "node_modules/@pics/linux/bin").mkdir(parents=True)
+        os.link(self.root / "node_modules/pics/bin/run", self.root / "node_modules/@pics/linux/bin/run")
+        project = W.Project(self.root)
+        self.assertEqual(project.left_out, [])
+        self.assertIn("node_modules/@pics/linux/bin/run", project.files)
+        os.link(self.root / "node_modules/pics/bin/run", self.root / "../third")
+        self.assertEqual(len(W.Project(self.root).left_out), 2)
+
+    def test_a_file_that_changes_places_is_not_read(self):
+        self.put({"../.env": "MARK", "node_modules/pics/a.js": GET, "node_modules/pics/b.js": GET})
+        project = W.Project(self.root)
+        for name, change in (("a.js", os.link), ("b.js", os.symlink)):
+            (self.root / "node_modules/pics" / name).unlink()
+            change(self.root / "../.env", self.root / "node_modules/pics" / name)
+            self.assertEqual(project.text(f"node_modules/pics/{name}"), "")
+        self.assertEqual(project.search("MARK"), [])
 
     def test_more_names_of_secrets(self):
         for name in (".env~", ".env_local", ".npmrc.bak", ".dev.vars", ".pgpass", ".htpasswd", "secrets.json", "terraform.tfstate", "terraform.tfstate.backup", "key.p8", "id_rsa.bak", "my-credentials.yaml", ".git-credentials"):

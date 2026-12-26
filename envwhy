@@ -17,7 +17,8 @@ It finds a reason in the files. It cannot prove that a package is harmless.
 
 Reads:  files up to 20 MB in the project and in node_modules. No symbolic link is followed.
         Most hidden folders of the project are skipped. Files that are named like a secret are not
-        opened: .env, .npmrc, keys, and others in SECRET_FILE.
+        opened: .env, .npmrc, keys, and others in SECRET_FILE. Nor are files with a second name on
+        the disk (hard links), except in packages if all names are there or pnpm or Bun made them.
 Runs:   `claude` with your login, at most seven times, each in an empty folder.
 Sends:  only text that was on your screen, after your yes, to the model that your Claude Code uses.
         What looks like a credential is masked, but no pattern finds all: read the text.
@@ -33,6 +34,7 @@ import re
 import shutil
 import stat
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any, NamedTuple, Optional
 
@@ -114,7 +116,7 @@ class Project:
 
     def __init__(self, root: Path):
         self.root, self.files, self.left_out, secrets = root, [], [], set()
-        self.links, self.binary, maybe = {}, set(), []
+        self.links, self.binary, self.installed, maybe = {}, set(), {}, []
         for folder, folders, names in os.walk(root):
             here = Path(folder).relative_to(root)
             inside, stay = "node_modules" in here.parts, []
@@ -144,13 +146,19 @@ class Project:
                     self.left_out.append(E.one_line(file))
                 else:
                     maybe.append((file, inside, facts))
+        names_inside = Counter((facts.st_dev, facts.st_ino) for _, inside, facts in maybe if inside)
+        self.ids = {}           # what each file was when it was checked
         for file, inside, facts in maybe:
-            # pnpm and Bun link the files of packages. In the project itself a second name is odd.
-            second_name = facts.st_nlink > 1 and not inside
-            if second_name or (facts.st_dev, facts.st_ino) in secrets or len(self.files) >= FILES:
+            # A second name can be a .env from anywhere on the disk. In packages it is fine if all the
+            # names are there, or if pnpm or Bun made it: they link every file to their own store.
+            me = facts.st_dev, facts.st_ino
+            odd = facts.st_nlink > 1 and not (
+                inside and (names_inside[me] == facts.st_nlink or self.made_of_links(file)))
+            if odd or me in secrets or len(self.files) >= FILES:
                 self.left_out.append(file)
             else:
                 self.files.append(file)
+                self.ids[file] = me
         self.known, self.hits, self.cache, self.in_binary = set(self.files), [], {}, {}
         self.wants = {}         # the folder of a package: the folders of those that ask for it
         for file in self.files:
@@ -174,12 +182,31 @@ class Project:
                 return place
         return ""
 
+    def made_of_links(self, file: str) -> bool:
+        """Did pnpm or Bun install this package? The nearest sign on the way up decides. npm leaves a
+        list of its own, for a workspace only at the top, and it counts more than a lock file of Bun."""
+        parts = Path(file).parts
+        packages = self.root.joinpath(*parts[:parts.index("node_modules") + 1])
+        if packages not in self.installed:
+            signs = [(folder / name, name.startswith("bun"))
+                     for folder in packages.parents if folder.is_relative_to(self.root)
+                     for name in ("node_modules/.package-lock.json", "bun.lock", "bun.lockb")]
+            signs.insert(1, (packages / ".modules.yaml", True))
+            self.installed[packages] = next((yes for path, yes in signs if path.exists()), False)
+        return self.installed[packages]
+
+    def read(self, file: str) -> bytes:
+        """Nothing if another file has taken the place of the one that was checked."""
+        try:
+            with open(os.open(self.root / file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as now:
+                facts = os.fstat(now.fileno())
+                return now.read() if (facts.st_dev, facts.st_ino) == self.ids[file] else b""
+        except OSError:
+            return b""
+
     def text(self, file: str) -> str:
         if file not in self.cache:
-            try:
-                raw = (self.root / file).read_bytes()
-            except OSError:
-                raw = b""
+            raw = self.read(file)
             if b"\0" in raw and not file.endswith(IS_TEXT):
                 self.binary.add(file)
                 raw = b""
@@ -212,11 +239,8 @@ class Project:
         what was masked."""
         needle, found = words.lower(), []
         for file in self.files:
-            try:        # most files do not have it, and this is much quicker than reading them well
-                raw = (self.root / file).read_bytes().lower()
-                if needle.isascii() and needle.encode() not in raw:
-                    continue
-            except OSError:
+            # most files do not have it, and this is much quicker than reading them well
+            if needle.isascii() and needle.encode() not in self.read(file).lower():
                 continue
             text = self.text(file) if folder_of(file) else "\n".join(self.lines(file))
             if file in self.binary:
@@ -585,7 +609,8 @@ def print_report(report: dict, say: Any) -> None:
     if report["left_out"]:
         names = ", ".join(report["left_out"][:3])
         say(f"\nNot searched: {len(report['left_out'])} files or folders, such as {names}. They "
-            "are too big, links, have a name that could mislead or one like a secret, or are caches.")
+            "are too big, links, have a second name on the disk, a name that could mislead or one "
+            "like a secret, or are caches.")
     say(f"\n{report['calls']} calls, ${report['cost_usd']:.2f} as Claude Code counts it.")
 
 

@@ -231,12 +231,16 @@ class CannotTest(Exception):
 # === 2. Reading your settings =====================================================================
 
 def read_text(path: Path) -> Optional[str]:
-    """Read a file, or give None. A link may only lead to a file of the same name: not to a .env."""
+    """Read a file, or give None. A link may only lead to a file of the same name: not to a .env.
+    A hard link cannot be told from the file itself, so a file with a second name is not opened."""
     if not path.exists():
         return None
     if path.resolve().name != path.name or not path.is_file():
         raise CannotTest(f"{path.name} is a link to a file of another name, "
                          "and envcheck does not follow it")
+    if path.stat().st_nlink > 1:
+        raise CannotTest(f"{path.name} has a second name on this disk (a hard link). It could be "
+                         "your .env, so envcheck does not open it. A plain copy of the file helps")
     return path.read_text(encoding="utf-8")
 
 

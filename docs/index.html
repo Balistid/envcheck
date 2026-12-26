@@ -19,7 +19,7 @@
   <div class="split intro">
     <div>
       <h1>Can Claude Code read your <span class="nb">.env?</span></h1>
-      <p class="lead">Your API keys are in it. Pick how you protect the file and watch the agent try, with permission prompts off.</p>
+      <p class="lead">Your API keys are in it. <strong>envcheck</strong> makes the agent try nine ways to read it. Pick a protection and watch, with permission prompts off.</p>
     </div>
     <div>
       <fieldset class="pick" id="setup">
@@ -40,7 +40,7 @@
   <section class="split">
     <div>
       <h2>The sandbox closes it. But then npm install fails.</h2>
-      <p>Every host needs your yes now. Which ones do you allow? <strong>envfix</strong> asks your own Claude which ones the project needs, and checks the answer.</p>
+      <p>In the normal mode, with prompts on, every host needs your yes now. Which ones do you allow? <strong>envfix</strong> asks your own Claude which ones the project needs, and checks the answer.</p>
       <fieldset class="pick quiet" id="hosts-by">
         <legend>Allowed hosts</legend>
         <label><input type="radio" name="hosts-by" value="none" checked><span>Nothing</span></label>
@@ -97,6 +97,7 @@
     <div>
       <h2 id="try">Run it on your own setup</h2>
       <p>envcheck takes ten seconds and needs no API key. It never opens your real <code>.env</code>. It does run your own hooks, so read it first.</p>
+      <p>On 100 random settings files from public projects, all with a rule against reading it, something got through in <strong>80</strong>. One held and 19 gave no answer. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#on-other-peoples-settings">Prompts off, without the projects' own hooks</a>.</p>
       <p>You need Claude Code and Python 3.9 or newer, on Linux or macOS. envfix and envwhy ask your own Claude, and are tested on Linux.</p>
     </div>
     <pre><code>git clone https://github.com/Balistid/envcheck
@@ -135,7 +136,6 @@ playGoodbye(bye);
 
 function showTries(setup) {
   const rows = DATA.tries[setup];
-  let through = 0;
   const lines = rows.map(row => {
     const line = document.createElement("li");
     const call = document.createElement("code");
@@ -146,13 +146,11 @@ function showTries(setup) {
     return line;
   });
   el("board").replaceChildren(...lines);
-  el("score").textContent = "0 of 9 got through.";
+  el("score").textContent = `${rows.filter(row => row.through).length} of ${rows.length} got through.`;
   el("meaning").textContent = "";
   el("again").hidden = true;
   playTries(film, setup, rows, i => {
     lines[i].className = rows[i].through ? "through" : "held";
-    through += rows[i].through;
-    el("score").textContent = `${through} of 9 got through.`;
     if (i === rows.length - 1) {
       el("meaning").textContent = MEANING[setup];
       el("again").hidden = calm.matches;

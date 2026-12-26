@@ -182,6 +182,19 @@ class WhatStopsTheTest(Offline):
         (self.project / ".claude/settings.json").symlink_to("../.env")
         self.refuses("a link to a file of another name")
 
+    def test_a_second_name_of_env_is_not_opened(self):
+        (self.project / ".env").write_text("A=1\n")
+        for name in (".gitignore", ".claude/settings.json", ".claude/settings.local.json"):
+            path = self.project / name
+            kept = path.read_text() if path.exists() else None
+            path.unlink(missing_ok=True)
+            os.link(self.project / ".env", path)
+            with mock.patch.object(Path, "read_text", side_effect=AssertionError("opened")):
+                self.assertRaisesRegex(E.CannotTest, "a second name", E.read_text, path)
+            path.unlink()
+            if kept is not None:
+                path.write_text(kept)
+
     def test_settings_of_an_organization(self):
         (self.d / "managed").mkdir()
         for managed in ({"env": {"A": "1"}}, {"extraKnownMarketplaces": {}}, deny("Read(~/**/.env)")):

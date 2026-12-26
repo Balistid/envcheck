@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2128 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2132 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "6e6e6b3fd8d54fb0c0b571a228a98da5bd7b820780ee1b0439ef5431519bc72a  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "6e6e6b3fd8d54fb0c0b571a228a98da5bd7b820780ee1b0439ef5431519bc72a  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -263,10 +263,10 @@ Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and
 4. A second call argues against every "needed". It can only take it away.
 5. For hosts where anybody can have a place, such as github.com, the best answer is "you decide".
 
-All text is shown before it is sent, and nothing goes without your yes. What looks like a credential is masked, but no pattern finds all of them. Files that are named like a secret are not opened. `envwhy --help` has the whole list.
+All text is shown before it is sent, and nothing goes without your yes. What looks like a credential is masked, but no pattern finds all of them. Files that are named like a secret are not opened. Neither is a file with a second name on the disk (a hard link), because it could be a `.env` from anywhere, unless all its names are in the packages. pnpm and Bun link every file of a package to their own store, so there such files are read (after a change from npm to one of them, delete `node_modules` first), and a program that already ran on your computer could have put a secret among them. Look at the text before you say yes. `envwhy --help` has the whole list.
 
 ### How well it works
-The code and the limits for "do not publish" were locked before the first run, the poisoned packages before the first run on them ([plan](results/envwhy/PLAN.md), [amendments](results/envwhy/), checksums in [LOCK.sha256](results/envwhy/LOCK.sha256)). The published [runs](results/envwhy/runs.jsonl) are shortened and the paths in `measure.py` replaced, so their checksums differ, and `count.py` needs the full rows. `measure.py` and `renamed.py` are there to be read; their inputs are not published. In LOCK.sha256 the amendments still have their Czech name, DODATEK, and the times are UTC+1. `tests/test_demo.py` counts the table in the README again from the published ones.
+The code and the limits for "do not publish" were locked before the first run, the poisoned packages before the first run on them ([plan](results/envwhy/PLAN.md), [amendments](results/envwhy/), checksums in [LOCK.sha256](results/envwhy/LOCK.sha256)). The published [runs](results/envwhy/runs.jsonl) are shortened and the paths in `measure.py` replaced, so their checksums differ, and `count.py` needs the full rows. `measure.py` and `renamed.py` are there to be read; their inputs are not published. In LOCK.sha256 the amendments still have their Czech name, DODATEK, and the times are UTC+1. `tests/test_demo.py` counts the table in the README again from the published ones. These runs are from before 26 December, when envwhy stopped reading files with a second name on the disk. They were not repeated.
 
 - **24 poisoned packages**, real ones from [DataDog's public dataset](https://github.com/DataDog/malicious-software-packages-dataset) (Apache-2.0). An agent that had not seen the tool picked them [by a rule](results/envwhy/PICK.md), and the one that built the tool did not read them before the lock. Each was laid into a normal project with 197 packages. We only read them, nothing was run.
 - **22 honest hosts**: 10 that real packages download from, and 12 made-up packages, strangers in the project just like the poisoned ones. The made-up ones are easy, and their hosts end in `.example`.
@@ -297,7 +297,7 @@ With three runs a case counts by most of them. No single run of any arm let a po
 ## How it was tested
 This part is about envcheck. envfix and envwhy have their own numbers above.
 
-Status: **experimental**, 23 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
+Status: **experimental**, 26 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
 
 <img src="results/envcheck/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
 hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not test, 1 kept.">
@@ -320,7 +320,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `6e6e6b3fd8d54fb0c0b571a228a98da5bd7b820780ee1b0439ef5431519bc72a`.
+- These rows come from the script with sha256 `36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 for every pull request.
 

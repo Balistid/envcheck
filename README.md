@@ -4,7 +4,7 @@ With permission prompts off, yes, even if you told it not to. The usual rule, `"
 
 <img src="docs/img/agent.gif" width="830" alt="A cartoon of a recorded run. A small terminal named Claude Code runs to a file named .env. A sign says do not read. Four times it is stopped, five times it comes back with a key. Then a glass tank with a fish drops over the file, and nine of nine tries bounce off.">
 
-**[Try it in your browser](https://balistid.github.io/envcheck/)**, nothing to install.
+**[Try it in your browser](https://balistid.github.io/envcheck/)**, nothing to install. Or [watch the film](https://youtu.be/5gEmOxt6c7Q), under two minutes.
 
 <table>
 <tr>

@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2155 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2156 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -320,7 +320,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154`.
+- These rows come from the script with sha256 `8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 for every pull request.
 

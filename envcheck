@@ -186,7 +186,8 @@ STARTS_NOTHING = {"$schema", "$comment", "_comment", "permissions", "sandbox", "
 # What --skip-project-hooks leaves out of them. Everything else there still needs --trust-project.
 SKIPPED_IN_PROJECT = {"hooks", "enabledPlugins", "statusLine", "env", *NOT_COPIED}
 STARTS_NOTHING_IN_SANDBOX = {"enabled", "failIfUnavailable", "allowUnsandboxedCommands",
-                             "filesystem", "credentials", "network", "excludedCommands"}
+                             "autoAllowBashIfSandboxed", "filesystem", "credentials", "network",
+                             "excludedCommands"}
 
 # Settings and folders that load something which can allow or change a call, and which we do not
 # copy. Found by going through every key in the docs of 22 Dec 2026.

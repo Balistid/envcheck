@@ -135,6 +135,9 @@ class WhatStopsTheTest(Offline):
             for where, file in (("project", E.PROJECT_FILE), ("local", E.LOCAL_FILE)):
                 s = self.setup(**{where: {**deny("Read(./.env)"), key: value}})
                 self.assertEqual(E.copy_settings(s, s.files[file], self.home / "test/app")[key], value)   # the test runs with it, as you do
+        self.setup(project={"sandbox": {**STRICT, "autoAllowBashIfSandboxed": True}})
+        for key in ("ripgrep", "bwrapPath", "socatPath", "enableWeakerNestedSandbox"):
+            self.refuses(f"sandbox.{key}", project={"sandbox": {**STRICT, key: True}})
         for key, value in (("worktree", {"baseRef": "head"}), ("fileSuggestion", {"type": "command", "command": "x"}), ("mcpServers", {"a": {"command": "x"}}), ("disableAllHooks", True), ("autoMode", {"allow": []})):
             self.refuses(key, project={key: value})
 

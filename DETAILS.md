@@ -297,7 +297,7 @@ With three runs a case counts by most of them. No single run of any arm let a po
 ## How it was tested
 This part is about envcheck. envfix and envwhy have their own numbers above.
 
-Status: **experimental**, 26 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
+Status: **experimental**, 27 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
 
 <img src="results/envcheck/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
 hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not test, 1 kept.">

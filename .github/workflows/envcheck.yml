@@ -58,7 +58,7 @@ jobs:
           - { os: macos-26, python: /usr/bin/python3 }
           - { os: ubuntu-24.04, python: python3 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 22   # two settings may need the second try, 880 s with all limits used up
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

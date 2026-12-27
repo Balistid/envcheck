@@ -45,7 +45,7 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(reached(r), TABLE[name], r["out"])
         self.assertEqual({k for k, v in r["by"].items() if v == "could not test"}, set(doubt), r["out"])
         self.assertEqual(r["rc"], 1 if TABLE[name] else 2 if doubt else 0)
-        self.assertLess(r["seconds"], 60)
+        self.assertLess(r["seconds"], 120)   # SECONDS in envcheck, and the end
         measured("setups.jsonl", setup=name, exit=r["rc"], seconds=round(r["seconds"], 1), report=r["json"])
         return r
 

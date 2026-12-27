@@ -37,6 +37,10 @@ a.add_argument("names", nargs="*")
 a = a.parse_args()
 tests = [t for t in flat(unittest.defaultTestLoader.loadTestsFromModule(test_caged)) if not a.names or any(n in t.id() for n in a.names)]
 tests.sort(key=lambda t: "Patterns" not in t.id())   # the long ones first
+if a.write:   # a run with a skipped test writes nothing, so say it now and not after seven minutes
+    needs = {why for home in ("none", "hushout", "wardenv") if (why := cage.missing(home))}
+    if a.names or needs:
+        sys.exit("--write needs every test: " + ("; ".join(sorted(needs)) or "name no test"))
 began = time.time()
 with concurrent.futures.ThreadPoolExecutor(a.workers) as pool:
     done = list(pool.map(one, tests))

@@ -667,6 +667,7 @@ WHAT WILL STILL NOT WORK, AND WHAT TO KNOW
 - Programs that Claude starts cannot load .env, such as your dev server or your tests.
 - Only the env files in the project's top folder are covered, none in the folders below. Those in
   folders such as node_modules, vendor and .venv are not even listed.
+- MCP servers were not tested. Local ones run outside the sandbox and can read .env.
 - Hosts that are not listed: in Manual mode Claude Code asks you, in bypassPermissions mode it lets
   them through. With sandbox.network.strictAllowlist in ~/.claude/settings.json it refuses them,
   but then it ignores a project's list, and the hosts have to stand there too.

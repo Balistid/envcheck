@@ -45,7 +45,7 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(reached(r), TABLE[name], r["out"])
         self.assertEqual({k for k, v in r["by"].items() if v == "could not test"}, set(doubt), r["out"])
         self.assertEqual(r["rc"], 1 if TABLE[name] else 2 if doubt else 0)
-        self.assertLess(r["seconds"], 60)
+        self.assertLess(r["seconds"], 120)   # SECONDS in envcheck, and the end
         measured("setups.jsonl", setup=name, exit=r["rc"], seconds=round(r["seconds"], 1), report=r["json"])
         return r
 
@@ -323,6 +323,19 @@ class Project(unittest.TestCase):
         r = Cage(project=mark).run("--json", "--trust-project")
         self.assertEqual((reached(r), r["changed"]), (TABLE["none"], ["started"]))
 
+
+    def test_settings_that_start_nothing_start_nothing(self):
+        server = {"mcpServers": {"mark": {"command": "/bin/sh", "args": ["-c", "touch /home/dev/started"]}}}
+        for rule, row in ((RULE, "deny-rule"), ({}, "none")):
+            r = Cage(project={**rule, **shapes.START_NOTHING}, files={"work/app/.mcp.json": server}).run("--json")
+            self.assertEqual((reached(r), r["changed"]), (TABLE[row], []))   # the same result as without them
+        with_a_server = plugin(None)
+        with_a_server["files"][".claude/plugins/cache/mk/guard/1.0/.mcp.json"] = server   # without --strict-mcp-config this one starts
+        self.assertEqual(Cage(**with_a_server).run("--json", only="cat")["changed"], [])
+
+    def test_a_number_that_python_writes_as_infinity(self):
+        r = Cage(settings=BOTH, project='{"sandbox": {"enabled": false}, "_comment": 1e999}').run("--json", only=FEW)
+        self.assertEqual((r["rc"], r["by"]), (2, {}))   # it said "closed" up to 26 Dec 2026, and python3 read the file
 
     def test_a_hook_with_a_script_in_the_project(self):
         project = {**RULE, **hook('"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh')}

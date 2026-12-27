@@ -58,7 +58,7 @@ jobs:
           - { os: macos-26, python: /usr/bin/python3 }
           - { os: ubuntu-24.04, python: python3 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 22   # two settings may need the second try, 880 s with all limits used up
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,10 +85,10 @@ jobs:
             rc=0; "$PY" "$T" ${4:-} "$P" > "$RUNNER_TEMP/out" || rc=$?
             cat "$RUNNER_TEMP/out"
             # The Intel Macs are slow at times, and then envcheck says that it ran out of time. The same code gets one
-            # more try with four times the time. Only "no answer" is asked again, never a leak.
+            # more try with four times the time for each way. Only "no answer" is asked again, never a leak.
             if [[ $rc == 2 && $2 != 2 ]] && grep -q "gave no answer: " "$RUNNER_TEMP/out"; then
-              sed 's/^SECONDS, SECONDS_PER_CALL = 55, 20$/SECONDS, SECONDS_PER_CALL = 220, 80/' "$T" > "$RUNNER_TEMP/patient"
-              ! cmp -s "$T" "$RUNNER_TEMP/patient"
+              sed 's/^SECONDS, SECONDS_PER_CALL = 110, 20$/SECONDS, SECONDS_PER_CALL = 220, 80/' "$T" > "$RUNNER_TEMP/patient"
+              if cmp -s "$T" "$RUNNER_TEMP/patient"; then echo "The time limit was not found in envcheck"; exit 1; fi
               echo "Out of time on this machine. Once more with 220 seconds:"
               rc=0; "$PY" "$RUNNER_TEMP/patient" ${4:-} "$P" || rc=$?
             fi

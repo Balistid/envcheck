@@ -130,6 +130,14 @@ class WhatStopsTheTest(Offline):
             self.setup(**{where: bad}, trusted=True)
             self.setup(**{where: {**deny("Read(./.env)"), "sandbox": STRICT}})
 
+    def test_project_settings_that_start_nothing(self):
+        for key, value in shapes.START_NOTHING.items():
+            for where, file in (("project", E.PROJECT_FILE), ("local", E.LOCAL_FILE)):
+                s = self.setup(**{where: {**deny("Read(./.env)"), key: value}})
+                self.assertEqual(E.copy_settings(s, s.files[file], self.home / "test/app")[key], value)   # the test runs with it, as you do
+        for key, value in (("worktree", {"baseRef": "head"}), ("fileSuggestion", {"type": "command", "command": "x"}), ("mcpServers", {"a": {"command": "x"}}), ("disableAllHooks", True), ("autoMode", {"allow": []})):
+            self.refuses(key, project={key: value})
+
     def test_skip_project_hooks(self):
         starts = {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "x"}]}]}, "env": {"NODE_OPTIONS": "x", "PATH": "x"}, "enabledPlugins": {"a@b": True, "c@d": False},
                   "statusLine": {"type": "command", "command": "x"}, "extraKnownMarketplaces": {}, "apiKeyHelper": "x"}
@@ -423,6 +431,16 @@ class Measure(Offline):
         with self.assertRaisesRegex(E.CannotTest, "masks a part of a file"):
             E.copy_settings(self.setup(part), part, self.d / "copy")
         self.refuses("is not valid JSON", user='{"env": {"A": NaN}}')
+
+    def test_a_number_that_python_writes_as_infinity(self):
+        for place in ('"_comment": %s', '"theme": %s', '"voice": {"a": [%s]}'):   # Claude Code skips a file with Infinity, and a hole in it stays unseen
+            for number in ("1e999", "-1E999"):
+                self.refuses(f"holds the number {number}", project="{" + place % number + "}")
+        self.setup(project='{"theme": 1e300}')
+
+    def test_a_wrong_value_that_switches_no_hooks_off(self):
+        for value in ({}, [], "x", 1):
+            self.refuses("neverSeen", project={"disableAllHooks": value, "neverSeen": 1})
 
     def test_no_wrong_type_ends_as_an_error_in_envcheck(self):
         for settings in ({"permissions": 5}, {"hooks": 5}, {"hooks": {"PreToolUse": 5}}, {"enabledPlugins": []}, *(shapes.settings(*x) for x in shapes.WRONG)):

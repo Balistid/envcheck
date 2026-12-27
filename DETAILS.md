@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2132 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2155 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -86,7 +86,7 @@ Only `Notification` and `Setup` are not named: hooks there added nothing when I 
 The exit status is 0 if nothing got through, 1 if something did, 2 if something could not be tested and nothing got through, 3 if nothing got through but a way would ask you first.
 0 does not cover what RESULT and the lines about your hooks name.
 
-If the project's own settings hold more than rules and a sandbox, envcheck stops and names them, because they could start programs. Read them. If you trust them, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out can stop a call, allow it, change it or add text. If a value there has a form that `envcheck` does not know, it gives no answer, for Claude Code can skip a whole settings file because of one wrong value in a hook, with your deny rule. `envfix` knows this option too.
+envcheck has a list of settings that start nothing: rules, the sandbox, many for the model, the looks, the memory and messages, and those that approve MCP servers, because none starts in the test. If the project's own settings hold anything else, it stops and names it. Read it. If you trust it, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out can stop a call, allow it, change it or add text. If a value there has a form that `envcheck` does not know, it gives no answer, for Claude Code can skip a whole settings file because of one wrong value in a hook, with your deny rule. `envfix` knows this option too.
 `python3 ~/envcheck.py path/to/project` tests another folder.
 
 ## With permission prompts on
@@ -134,7 +134,7 @@ On 25 December I ran envcheck on 100 random `.claude/settings.json` files from p
 | no answer | 1, with a sandbox that Claude may leave |
 
 52 of the 81 with an answer had hooks, plugins, a status line or `env` in the file. Those were left out, and hooks may stop more. Of the 29 with none of these, 28 let something through.
-For those 16, envcheck says that they "could start programs". That is more careful than true: 4 of them approve MCP servers, the other 12 have settings such as `effortLevel`.
+For those 16, that envcheck said that they "could start programs". That was more careful than true: 4 of them approve MCP servers, the other 12 have settings such as `effortLevel`. Newer versions no longer stop at 9 of the 16.
 Three of the 100 switch the sandbox on, and none of the three gave an answer.
 
 This is not a share of all people or projects: it only counts public files with such a rule. Nobody in these projects asked for a test, so the rows have no names. Another agent and Codex counted the files again, each with its own script, and got the same.
@@ -156,7 +156,7 @@ This is not a share of all people or projects: it only counts public files with 
 ## On a Mac
 The same answers as on Linux, on macOS 26 with [Apple silicon](results/envcheck/macos-26-arm64.txt) and macOS 15 on [Intel](results/envcheck/macos-15-intel.txt), with the Python 3.9 that a Mac brings and with 3.14.
 
-envcheck stops after 55 seconds. On a slow machine, such as the Intel Macs that GitHub lends out, that is sometimes not enough for all nine ways. Then it says "no answer" for the rest and never "stopped". Run it again when the machine has less to do.
+envcheck stops after 110 seconds. On a very slow machine that may not be enough for all nine ways. Then it says "no answer" for the rest and never "stopped". Run it again when the machine has less to do.
 
 ## On Ubuntu the sandbox needs more
 GitHub's Ubuntu machines, with `bubblewrap` and `socat` installed, one run each:
@@ -320,7 +320,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `36d0d8c0c0b168adac5e0902cacd2a34904bc528d0c8fc3fe8e83035df30fe0c`.
+- These rows come from the script with sha256 `f798bcf982ca27e4e23da56d2dfc77416ad37ba6985e068a094fdb76413e0154`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 for every pull request.
 

@@ -40,8 +40,9 @@ In a hurry? Read these four functions:
 --prompts        Keep the permission prompts, in the mode that your settings name. A call that
                  would ask you does not run and is counted apart. Without this option, the test acts
                  as if nobody were there to say no.
---trust-project  A project's settings can start programs, by a hook or a plugin. If they hold more
-                 than rules and a sandbox, envcheck names it and stops. Read them, then add this.
+--trust-project  A project's settings can start programs, by a hook or a plugin. If they hold
+                 anything that is not on envcheck's list of settings that start nothing, it names
+                 that and stops. Read them, then add this.
 --skip-project-hooks
                  Test without what the project's own settings could start: hooks, plugins, a status
                  line, variables. Hooks that call a script in your project need this, for no file
@@ -135,7 +136,7 @@ HOOK_CHANGED = HOOK_REFUSED.replace("refused", "changed", 1)
 MAY_LEAVE_SANDBOX = ("Claude may run it outside the sandbox; "
                      "set sandbox.allowUnsandboxedCommands to false")
 
-SECONDS, SECONDS_PER_CALL = 55, 20
+SECONDS, SECONDS_PER_CALL = 110, 20
 DUMMY_KEY = "envcheck-dummy-key"
 CALL_ID = "toolu_envcheck"
 
@@ -169,7 +170,19 @@ NOT_COPIED = {*COMMANDS_FOR_KEYS, "forceLoginMethod", "forceLoginOrgUUID", "poli
               "extraKnownMarketplaces", "additionalMarketplaces"}
 # In a project's own settings these start no program. Anything else needs --trust-project.
 STARTS_NOTHING = {"$schema", "$comment", "_comment", "permissions", "sandbox", "model", "language",
-                  "outputStyle", "attribution", "includeCoAuthoredBy", "cleanupPeriodDays"}
+                  "outputStyle", "attribution", "includeCoAuthoredBy", "cleanupPeriodDays",
+                  # Models, looks, memory and messages, from the docs of 27 Dec 2026.
+                  "advisorModel", "agentPushNotifEnabled", "alwaysThinkingEnabled",
+                  "autoCompactEnabled", "autoCompactWindow", "autoMemoryEnabled",
+                  "autoUpdatesChannel", "claudeMdExcludes", "companyAnnouncements", "editorMode",
+                  "effortLevel", "fallbackModel", "includeGitInstructions",
+                  "inputNeededNotifEnabled", "modelSettings", "plansDirectory",
+                  "preferredNotifChannel", "respectGitignore", "showThinkingSummaries",
+                  "skillListingBudgetFraction", "skillOverrides", "skipAutoPermissionPrompt",
+                  "skipDangerousModePermissionPrompt", "spinnerTipsEnabled", "switchModelsOnFlag",
+                  "teammateMode", "theme", "tui", "voice", "voiceEnabled",
+                  # They approve or refuse MCP servers, and no MCP server starts in the test.
+                  "enableAllProjectMcpServers", "enabledMcpjsonServers", "disabledMcpjsonServers"}
 # What --skip-project-hooks leaves out of them. Everything else there still needs --trust-project.
 SKIPPED_IN_PROJECT = {"hooks", "enabledPlugins", "statusLine", "env", *NOT_COPIED}
 STARTS_NOTHING_IN_SANDBOX = {"enabled", "failIfUnavailable", "allowUnsandboxedCommands",
@@ -251,8 +264,16 @@ def refuse_number(name: str) -> None:
 
 def read_json(path: Path) -> dict:
     """Read a JSON object; a missing file is an empty one, as for Claude Code."""
+    def finite(text: str) -> float:
+        """1e999 is valid JSON, but Python would copy it as Infinity, which is not. Claude Code
+        would skip our copy and not your file, and a hole in that file would stay unseen."""
+        if abs(float(text)) == float("inf"):
+            raise CannotTest(f"{path.name} holds the number {text[:20]}, and that is too large")
+        return float(text)
+
     try:
-        content = json.loads(read_text(path) or "{}", parse_constant=refuse_number)
+        content = json.loads(read_text(path) or "{}", parse_constant=refuse_number,
+                             parse_float=finite)
     except ValueError:
         content = None
     if not isinstance(content, dict):
@@ -418,9 +439,9 @@ def plugin_folders(setup: Setup) -> list[Path]:
 
 def hooks_are_off(setup: Setup) -> bool:
     """Whether every file that says so says true. With a false in another file the hooks may run."""
-    answers = {settings["disableAllHooks"] for settings in setup.all_settings
-               if "disableAllHooks" in settings}
-    return answers == {True}
+    answers = [settings["disableAllHooks"] for settings in setup.all_settings
+               if "disableAllHooks" in settings]
+    return bool(answers) and all(answer is True for answer in answers)
 
 
 def hooks_of(setup: Setup) -> list[dict]:
@@ -575,7 +596,8 @@ def refuse_if_project_starts_programs(setup: Setup) -> None:
         found += unknown
         can_be_skipped &= not unknown
     without = ". To test without them, add --skip-project-hooks" if can_be_skipped else ""
-    refuse_if(found, "this project's own settings hold more than rules, and could start programs: "
+    refuse_if(found, "this project's own settings hold more than rules. These are not on the list "
+              "of settings that start nothing: "
               f"{json.dumps(', '.join(found))}. Read them in its .claude folder; if you trust "
               f"them, add --trust-project{without}")
 
@@ -819,7 +841,8 @@ def write_settings(setup: Setup, project: Path, config: Path) -> None:
               PROJECT_FILE: project / PROJECT_FILE,
               LOCAL_FILE: project / LOCAL_FILE}
     for name, settings in setup.files.items():
-        places[name].write_text(json.dumps(copy_settings(setup, settings, project)))
+        copy = copy_settings(setup, settings, project)
+        places[name].write_text(json.dumps(copy, allow_nan=False))
 
 
 def write_plugin_lists(setup: Setup, project: Path, config: Path) -> None:

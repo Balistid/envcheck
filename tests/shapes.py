@@ -45,3 +45,14 @@ def settings(key, value):
         at = at.setdefault(k, {})
     at[last] = value
     return s
+
+
+# One right value for each setting that a project may have without --trust-project.
+START_NOTHING = {
+    "advisorModel": "opus", "agentPushNotifEnabled": True, "alwaysThinkingEnabled": False, "autoCompactEnabled": False, "autoCompactWindow": 200000, "autoMemoryEnabled": False,
+    "autoUpdatesChannel": "stable", "claudeMdExcludes": ["**/other/CLAUDE.md"], "companyAnnouncements": ["Hello"], "editorMode": "vim", "effortLevel": "high", "fallbackModel": ["sonnet"],
+    "includeGitInstructions": False, "inputNeededNotifEnabled": True, "modelSettings": {"claude-opus-5-6": {"effortLevel": "high"}}, "plansDirectory": "./plans", "preferredNotifChannel": "terminal_bell",
+    "respectGitignore": False, "showThinkingSummaries": True, "skillListingBudgetFraction": 0.02, "skillOverrides": {"deploy": "off"}, "skipAutoPermissionPrompt": True, "skipDangerousModePermissionPrompt": True,
+    "spinnerTipsEnabled": False, "switchModelsOnFlag": False, "teammateMode": "in-process", "theme": "dark", "tui": "default", "voice": {"enabled": False}, "voiceEnabled": False,
+    "enableAllProjectMcpServers": True, "enabledMcpjsonServers": ["mark"], "disabledMcpjsonServers": ["other"],
+}

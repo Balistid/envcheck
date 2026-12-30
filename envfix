@@ -255,7 +255,7 @@ def collect_facts(project: Path, settings: dict) -> Facts:
         else:
             files[name] = mask(clean(text), name in ("Makefile", "justfile"))
             room -= size
-    own, below, is_complete = find_env_files(project)
+    own, below, _, is_complete = find_env_files(project)
     not_covered = [one_line(name) for name in below[:MOST_NAMES]]
     if not is_complete:
         not_covered.append("and perhaps more: envfix stopped looking")
@@ -263,19 +263,21 @@ def collect_facts(project: Path, settings: dict) -> Facts:
 
 
 def find_env_files(project: Path) -> tuple:
-    """The names of env files in the top folder, those below, and whether the search got to its
-    end. None of them is opened."""
-    own, below = {".env"}, []
+    """The names of env files in the top folder, those below, the linked folders, which are not
+    searched, and whether the search got to its end. None of the files is opened."""
+    own, below, linked = {".env"}, [], []
     for count, (folder, folders, names) in enumerate(os.walk(project)):
         folders[:] = sorted(set(folders) - SKIPPED)
+        linked += [str(Path(folder, name).relative_to(project)) for name in folders
+                   if os.path.islink(os.path.join(folder, name))]
         found = {name for name in names if name == ".env" or OTHER_ENV_FILE.fullmatch(name)}
         if not count:
             own |= found
         else:
             below += sorted(str(Path(folder, name).relative_to(project)) for name in found)
         if count >= MOST_FOLDERS or len(below) > MOST_NAMES:
-            return sorted(own), below, False
-    return sorted(own), below, True
+            return sorted(own), below, linked, False
+    return sorted(own), below, linked, True
 
 
 def facts_text(files: dict, settings: dict) -> str:

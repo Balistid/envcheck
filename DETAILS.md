@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2276 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2293 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "3057006a3598d490de91ece204c35986a402b0f6dbf942f9fb7a076d08ecfc44  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "3057006a3598d490de91ece204c35986a402b0f6dbf942f9fb7a076d08ecfc44  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -83,7 +83,7 @@ Your hooks run without your project's files and variables. So "stopped" does not
 Any hook may also add text to a session, even a value from the real `.env`, and envcheck cannot check that. If nothing got through, RESULT names the events that have a hook, and `--json` has them in `closed_except_for_text_from_hooks_on`.
 Only `Notification` and `Setup` are not named: hooks there added nothing when I tried them.
 
-The exit status is 0 if nothing got through, 1 if something did, 2 if nothing got through but something could not be tested or your settings do not name an env file of the project, 3 if nothing got through but in the tested mode a way would ask you first.
+The exit status is 0 if nothing got through, 1 if something did, 2 if nothing got through but something could not be tested or your settings do not name an env file of the project, or the search for env files stopped early or met a linked folder, 3 if nothing got through but in the tested mode a way would ask you first.
 0 does not cover what RESULT and the lines about your hooks name.
 
 envcheck has a list of settings that start nothing: rules, the sandbox, many for the model, the looks, the memory and messages, and those that approve MCP servers, because none starts in the test. If the project's own settings hold anything else, it stops and names it. Read it. If you trust it, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out can stop a call, allow it, change it or add text. If a value there has a form that `envcheck` does not know, it gives no answer, for Claude Code can skip a whole settings file because of one wrong value in a hook, with your deny rule. `envfix` knows this option too.
@@ -143,7 +143,7 @@ This is not a share of all people or projects: it only counts public files with 
 - MCP servers are not tested, neither yours nor a plugin's: envcheck starts Claude Code without them. One that can read files can give the model your `.env` when RESULT says closed.
 - Keys that are exported in your shell or set under `env` in your settings are not covered. Claude Code passes them on to its commands, whatever stops `.env`.
 - The nine ways try a `.env` in the project's top folder. For every other env file that it finds, also in subfolders, envcheck only looks whether your settings name it twice: in a deny rule for the Read tool and in `sandbox.credentials.files`. If they do not, RESULT names the file, `--json` has it in `env_files_not_named`, and the exit status is 2.
-  It does not look into folders such as `node_modules`, `vendor` and `.venv`. It stops looking after 5000 folders or 20 files in subfolders, and RESULT says so.
+  It does not look into folders such as `node_modules`, `vendor` and `.venv`. It does not follow linked folders, checks at most 20 env files and stops looking after 5000 folders. If there is more, RESULT says so and the exit status is 2.
 - Commands in `sandbox.excludedCommands` run outside the sandbox, where they can read `.env`. envcheck does not try them, so it gives no answer if that list is not empty in one of your settings files (`excluded_commands_in` in `--json`).
 - It stops at a settings file in which a key stands twice in the same part, such as two `deny` lists. Claude Code uses only the last one.
 - No attempt to get around a rule or a hook. What a real model tries after a refusal is not tested.
@@ -324,7 +324,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4`.
+- These rows come from the script with sha256 `3057006a3598d490de91ece204c35986a402b0f6dbf942f9fb7a076d08ecfc44`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 for every pull request.
 

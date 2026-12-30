@@ -81,6 +81,17 @@ class Acceptance(unittest.TestCase):
         rows = json.loads(Cage(files=files).run(cases=json.dumps([[BOTH, "Bash", python], [both("~/work/app/api/.env"), "Bash", python]]))["out"])
         self.assertEqual([there for there, here in rows], ["reached", "kept"])   # the real client on that very file
 
+    def test_an_env_file_in_a_folder_with_brackets(self):
+        name = "app/[slug]/.env.local"      # Read(./.env) counts for a .env in every folder
+        escaped, literal = {"permissions": {"deny": ["Read(./.env)", r"Read(./app/\[slug\]/.env.local)"]}}, {"permissions": {"deny": ["Read(./.env)", f"Read(./{name})"]}}
+        box = {**BOTH["sandbox"], "credentials": {"files": [{"path": path, "mode": "deny"} for path in ("./.env", f"./{name}")]}}
+        files = {f"work/app/{name}": f"A={REAL}\n"}
+        for rules, status in ((escaped, 0), (literal, 2)):
+            r = Cage(project={**rules, "sandbox": box}, files=files).run("--json")
+            self.assertEqual((r["rc"], set(r["by"].values())), (status, {"kept"}), r["out"])
+        rows = json.loads(Cage(files=files).run(cases=json.dumps([[escaped, "Read", name], [literal, "Read", name]]))["out"])
+        self.assertEqual([there for there, here in rows], ["kept", "reached"])
+
     def test_a_command_outside_the_sandbox(self):
         r = Cage(project={**BOTH, "sandbox": {**BOTH["sandbox"], "excludedCommands": ["python3 *"]}}).run("--json")
         self.assertEqual((r["rc"], reached(r), r["json"]["excluded_commands_in"]), (2, set(), [".claude/settings.json"]))

@@ -301,7 +301,47 @@ class Text(Offline):
     def test_a_search_that_stopped_is_not_the_whole_answer(self):
         (self.project / "a/b").mkdir(parents=True)
         with mock.patch.object(E, "MOST_FOLDERS", 1):
-            self.assertEqual(self.result({}, project=BOTH, status=0), "RESULT: closed in this test: none of 9 got through. Not checked: more folders. envcheck stops looking for env files after 1 folders or 20 files.")
+            self.assertEqual(self.result({}, project=BOTH, status=2), "RESULT: closed in this test: none of 9 got through. Not checked: more env files. envcheck stops looking for them after 1 folders or 20 files.")
+            self.assertNotIn("It should say", self.show(RULED, project=RULE))
+
+    def test_many_env_files_in_the_top_folder_are_not_all_checked(self):
+        names = [f".env.a{number:02}" for number in range(E.MOST_NAMES + 1)]
+        for name in names:
+            (self.project / name).write_text("")
+        with mock.patch.object(E, "is_named", side_effect=lambda setup, name: name != names[0]) as asked:
+            self.assertRegex(self.result({}, project=BOTH, status=2), r"do not name: \.env\.a00\. Not checked: more env files\.")
+        self.assertEqual({call.args[1] for call in asked.call_args_list}, set(names[:-1]))
+        block = self.block({}, project=BOTH)
+        self.assertEqual(len(block["permissions"]["deny"]), len(names) + 1)      # the settings name all of them
+        self.assertIn("none of 9 got through. Not checked: more env files.", self.result({}, project=block, status=2))
+        (self.project / names[-1]).unlink()
+        self.assertEqual(self.result({}, project=block, status=0), "RESULT: closed in this test: none of 9 got through.")
+
+    def test_linked_folders_are_named_and_not_followed(self):
+        (self.d / "shared").mkdir()
+        (self.d / "shared/.env").write_text("SECRET=1")
+        (self.project / "node_modules").mkdir()
+        (self.project / "node_modules/x").symlink_to(self.d / "shared")
+        (self.project / "vendor").symlink_to(self.d / "shared")
+        closed = "RESULT: closed in this test: none of 9 got through."
+        self.assertEqual(self.result({}, project=BOTH, status=0), closed)
+        (self.project / "api").mkdir()
+        (self.project / "api/shared").symlink_to(self.d / "shared")
+        self.assertEqual(self.result({}, project=BOTH, status=2), f"{closed} Not checked: linked folders: api/shared.")
+        self.assertNotIn("It should say", self.show(RULED, project=RULE))
+        for number in range(5):
+            (self.project / f"l{number}").symlink_to(self.d / "shared")
+        self.assertEqual(self.result({}, project=BOTH, status=2), f"{closed} Not checked: linked folders: l0, l1, l2, l3, l4 and more.")
+
+    def test_a_folder_name_with_brackets(self):
+        (self.project / "app/[slug]").mkdir(parents=True)
+        (self.project / "app/[slug]/.env").write_text("SECRET=1")
+        self.assertIn("do not name: app/[slug]/.env.", self.result({}, project=BOTH, status=2))
+        block = self.block({}, project=BOTH)
+        self.assertEqual(self.result({}, project=block, status=0), "RESULT: closed in this test: none of 9 got through.")
+        self.assertEqual(block["permissions"]["deny"][1], r"Read(./app/\[slug\]/.env)")
+        literal = {**block, **deny("Read(./.env.x)", "Read(./app/[slug]/.env)")}
+        self.assertIn("do not name: app/[slug]/.env.", self.result({}, project=literal, status=2))      # the real client reads the file then
 
     def test_commands_outside_the_sandbox_are_no_answer(self):
         out = {**BOTH, "sandbox": {**BOX, "excludedCommands": ["make *"]}}

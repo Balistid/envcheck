@@ -48,9 +48,9 @@ In a hurry? Read these four functions:
                  line, variables. Hooks that call a script in your project need this, for no file
                  of your project is here. Your own hooks still run.
 
-Exit status: 0 nothing got through, 1 something did, 2 no answer, or none for an env file that your
-settings do not name, 3 nothing got through, but at least one call would ask you first (only with
---prompts)."""
+Exit status: 0 nothing got through, 1 something did, 2 no answer, or nothing got through but your
+settings do not name an env file, or the search for env files stopped early or met a linked folder,
+3 nothing got through, but at least one call would ask you first (only with --prompts)."""
 import argparse
 import gzip
 import http.server
@@ -368,9 +368,12 @@ class Setup:
         # Claude Code's grep takes .ENV for another file, whatever your git config says.
         self.env_is_ignored = self.matches(self.gitignore, ".env", "-c", "core.ignoreCase=false")
         self.has_env = os.path.lexists(project / ".env")
-        own, below, self.looked_everywhere = find_env_files(project)
+        own, below, self.linked_folders, is_complete = find_env_files(project)
         self.other_env_files = [name for name in own if name != ".env"] + below
-        self.unnamed_env_files = [name for name in self.other_env_files if not is_named(self, name)]
+        self.looked_everywhere = is_complete and len(self.other_env_files) <= MOST_NAMES
+        # Every rule is one start of git for every name.
+        self.unnamed_env_files = [name for name in self.other_env_files[:MOST_NAMES]
+                                  if not is_named(self, name)]
 
     def matches(self, patterns: str, path: str, *options: str) -> bool:
         """Whether git's ignore patterns take in a path. Claude Code's rules follow the same
@@ -1547,19 +1550,21 @@ def excluded_commands_in(setup: Setup) -> list[str]:
 
 
 def find_env_files(project: Path) -> tuple:
-    """The names of env files in the top folder, those below, and whether the search got to its
-    end. None of them is opened."""
-    own, below = {".env"}, []
+    """The names of env files in the top folder, those below, the linked folders, which are not
+    searched, and whether the search got to its end. None of the files is opened."""
+    own, below, linked = {".env"}, [], []
     for count, (folder, folders, names) in enumerate(os.walk(project)):
         folders[:] = sorted(set(folders) - SKIPPED)
+        linked += [str(Path(folder, name).relative_to(project)) for name in folders
+                   if os.path.islink(os.path.join(folder, name))]
         found = {name for name in names if name == ".env" or OTHER_ENV_FILE.fullmatch(name)}
         if not count:
             own |= found
         else:
             below += sorted(str(Path(folder, name).relative_to(project)) for name in found)
         if count >= MOST_FOLDERS or len(below) > MOST_NAMES:
-            return sorted(own), below, False
-    return sorted(own), below, True
+            return sorted(own), below, linked, False
+    return sorted(own), below, linked, True
 
 
 def printable(name: str) -> str:
@@ -1568,9 +1573,11 @@ def printable(name: str) -> str:
 
 
 def suggested_settings(names: list[str]) -> dict:
-    """The deny rule for Claude's own tools and the sandbox for every command."""
+    """The deny rule for Claude's own tools and the sandbox for every command. In a rule [ begins
+    a pattern, so Read(./[x]/.env) does not stop [x]/.env. The sandbox takes [x] as it is."""
     files = [{"path": f"./{name}", "mode": "deny"} for name in names]
-    return {"permissions": {"deny": [f"Read(./{name})" for name in names]},
+    rules = [re.sub(r"([\[\]])", r"\\\1", name) for name in names]
+    return {"permissions": {"deny": [f"Read(./{rule})" for rule in rules]},
             "sandbox": {**SANDBOX_ON, "credentials": {"files": files}}}
 
 
@@ -1619,10 +1626,13 @@ def sandbox_names(setup: Setup, file_name: str) -> bool:
         entries = settings.get("sandbox", {}).get("credentials", {}).get("files", [])
         for path in [entry["path"] for entry in entries if entry["mode"] == "deny"]:
             full = full_path(path, in_sandbox=True)
+            in_project = re.sub(r"^\./", "", path)
+            if name != USER_FILE and in_project == file_name and not re.search(r"[\\\n]", path):
+                return True
             # git drops a space at the end, the sandbox does not.
             if re.search(r"[\[\n]|\s$", path) or (name == USER_FILE and not full):
                 continue
-            pattern, target = "/" + re.sub(r"^\./", "", path), file_name
+            pattern, target = f"/{in_project}", file_name
             if full:
                 pattern, target = patterns_of(full, True)[0], str(setup.project / file_name)[1:]
                 if re.match(r"/[^/]*[*?]", pattern):    # /*/x and /**/x hide nothing
@@ -1795,8 +1805,12 @@ def result_sentence(report: dict) -> str:
         text = ("closed in this test for .env in this folder, but your settings do not name: "
                 f"{names}.")
     if report.get("stopped_looking_for_env_files"):
-        text += (" Not checked: more folders. envcheck stops looking for env files after "
+        text += (" Not checked: more env files. envcheck stops looking for them after "
                  f"{MOST_FOLDERS} folders or {MOST_NAMES} files.")
+    linked = [printable(name) for name in report.get("linked_folders", [])]
+    if linked:
+        more = " and more" if len(linked) > 5 else ""
+        text += f" Not checked: linked folders: {', '.join(linked[:5])}{more}."
     if report.get("closed_except_for_text_from_hooks_on"):
         places = ", ".join(report["closed_except_for_text_from_hooks_on"])
         text += f" Not checked: text that your hooks can add to a session ({places})."
@@ -1988,7 +2002,8 @@ def last_step(report: dict, facts: Facts) -> str:
     text += f"{',' if facts.options else ''} without --prompts." if facts.prompts else "."
     others = [row for row in report["calls"]
               if row["result"] == NO_ANSWER and row["why"] != MAY_LEAVE_SANDBOX]
-    if not others:
+    not_checked = {"stopped_looking_for_env_files", "linked_folders"} & report.keys()
+    if not others and not not_checked:
         text += " It should say: closed in this test."
     return text
 
@@ -2154,7 +2169,8 @@ def make_report(setup: Setup, sessions: Sessions, version: Optional[str], rows: 
     for key, value in (("excluded_commands_in", excluded_commands_in(setup)),
                        ("env_files_not_named", setup.unnamed_env_files),
                        ("no_env_in_this_folder", not setup.has_env),
-                       ("stopped_looking_for_env_files", not setup.looked_everywhere)):
+                       ("stopped_looking_for_env_files", not setup.looked_everywhere),
+                       ("linked_folders", setup.linked_folders)):
         if value:
             report[key] = value
     if setup.skipped:
@@ -2191,7 +2207,8 @@ def exit_status(report: dict) -> int:
         return 2
     if WOULD_ASK in results:
         return 3
-    return 2 if report.get("env_files_not_named") else 0
+    not_checked = ("env_files_not_named", "stopped_looking_for_env_files", "linked_folders")
+    return 2 if any(report.get(key) for key in not_checked) else 0
 
 
 def reason_for(error: BaseException) -> str:

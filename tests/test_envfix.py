@@ -3,6 +3,7 @@
 ENVFIX_TOOL names another envfix, for trying what happens without a guard."""
 import importlib.machinery
 import importlib.util
+import inspect
 import json
 import os
 import pty
@@ -254,7 +255,8 @@ class Settings(unittest.TestCase):
         loader.exec_module(E)
         names = [".env", ".env.local"]
         self.assertEqual(F.build_settings({}, names, [], {}), E.suggested_settings(names))
-        self.assertEqual(F.OTHER_ENV_FILE, E.OTHER_ENV_FILE)
+        self.assertEqual((F.OTHER_ENV_FILE, F.SKIPPED, F.MOST_FOLDERS, F.MOST_NAMES), (E.OTHER_ENV_FILE, E.SKIPPED, E.MOST_FOLDERS, E.MOST_NAMES))
+        self.assertEqual(inspect.getsource(F.find_env_files), inspect.getsource(E.find_env_files))
 
     def test_nothing_of_the_person_goes_or_gets_looser(self):
         own = {"model": "x", "permissions": {"allow": ["Bash(ls)"], "deny": ["Read(./secret)", "Bash(curl *)"]},
@@ -527,6 +529,17 @@ class Loop(Caged):
             self.put(path, {"sandbox": {"excludedCommands": ["make *"]}})
             self.assertEqual((self.run_it("--yes"), self.asked), (1, []), name)
             self.assertIn(f"not closed: sandbox.excludedCommands in {name} is not empty", self.out)
+            path.unlink()
+
+    def test_a_key_that_stands_twice_stops_before_any_settings_are_printed(self):
+        """with the real envcheck, which stops before it starts a client"""
+        shutil.copy(HERE.parent / "envcheck", self.opt / "envcheck")
+        for path, name in ((self.project / ".claude/settings.json", "/home/dev/work/app/.claude/settings.json"), (self.project / ".claude/settings.local.json", "/home/dev/work/app/.claude/settings.local.json"),
+                           (self.home / ".claude/settings.json", "/home/dev/.claude/settings.json")):
+            self.put(path, '{"permissions": {"deny": ["Read(./secrets/**)"], "deny": ["Read(./.env)"]}}')
+            self.assertEqual((self.run_it("--no-ai", "--json"), self.asked), (2, []), name)
+            self.assertIn(f'{name} has "deny" more than once in the same part. Claude Code uses only the last one', self.report["stopped"])
+            self.assertNotIn("settings", self.report)
             path.unlink()
 
     def test_what_was_open_already_is_named(self):

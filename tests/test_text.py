@@ -40,8 +40,9 @@ does not stop a command that opens the file itself, like python3, source or grep
 another command, as in "$(cat .env)".
 
 WHAT TO DO
-1. Your rule stays. Keep your other settings. .claude/settings.json in this project should then
-   contain:
+1. Your rule stays. Keep your other settings. If the file has a permissions or sandbox part already,
+   add these lines inside it: a second part replaces the first one. .claude/settings.json in this
+   project should then contain:
 {
   "permissions": {
     "deny": [
@@ -65,9 +66,11 @@ WHAT TO DO
 2. Install the two programs that the sandbox needs: sudo apt-get install bubblewrap socat
    Ubuntu blocks bubblewrap until you allow it. The commands are here:
    https://github.com/Balistid/balistid-lab/tree/main/experiments/2026-12-22-envcheck#on-ubuntu-the-sandbox-needs-more
-3. Restart Claude Code here and run envcheck again. It should say: closed in this test.
-Cost: programs that Claude starts, like your dev server or tests, probably cannot load .env then. To
-undo it, remove the "sandbox" part.
+3. Restart Claude Code in PROJECT, always in that folder: from a subfolder it does not load these settings. Then run envcheck again. It should say: closed in this test.
+Cost: programs that Claude starts, like your dev server or tests, probably cannot load .env then.
+Package installs fail until you allow their hosts and cache folders; envfix in the same repository
+proposes them. Where the sandbox is missing, Claude Code does not start, also for others who get
+this file from you. To undo it, remove the "sandbox" part.
 
 This cannot tell whether Claude read your real keys before. If you are not sure, replace them.
 Not tested: other files than .env, MCP servers, and other ways than these nine.
@@ -84,6 +87,8 @@ class Text(Offline):
         (self.d / "bin/claude").write_text("#!/bin/sh\n")
         (self.d / "bin/claude").chmod(0o755)
         (self.project / ".gitignore").write_text(".env\n")
+        (self.project / ".env").write_text("")
+        (self.project / ".env").chmod(0)
         self.system("ID=ubuntu\nID_LIKE=debian\n", restricted="1\n")
 
     def system(self, release, platform="linux", tools=(), restricted=None, profiles=()):
@@ -126,7 +131,9 @@ class Text(Offline):
         return " ".join(out[out.index("RESULT: "):].split("\n\n")[0].split())
 
     def test_only_the_rule(self):
-        self.assertEqual(self.show(RULED, project=RULE, status=1), GOLD)
+        out = self.show(RULED, project=RULE, status=1)
+        step = re.search(r"3\. Restart.*?in this test\.\n", out, re.S)[0]     # its lines break by the length of the path
+        self.assertEqual(out.replace(step, " ".join(step.split()) + "\n").replace(str(self.project), "PROJECT"), GOLD)
 
     def test_each_line_comes_as_soon_as_its_call_is_done(self):
         out, before = io.StringIO(), []
@@ -178,7 +185,7 @@ class Text(Offline):
         self.assertIn("like grep.", why({**RULED, **dict.fromkeys(("substitution", "source", "source-db", "python"), "ask")}, "--prompts", project=RULE))
         self.assertIn("Your allow list lets a program or the shell run with any arguments, so nobody asks you before it", why({**RULED, "source": "ask"}, "--prompts", project=allow))
         self.assertNotIn("allow list", why({**RULED, "source": "ask"}, "--prompts", project=RULE))
-        self.assertIn("your settings turn the sandbox on, but it did not keep .env from these commands. Perhaps it did not start.", why(RULED, project=BOTH))
+        self.assertIn("your settings turn the sandbox on, but it did not keep .env from these commands. Is .env in its list, sandbox.credentials.files? If it is, perhaps the sandbox did not start.", why(RULED, project=BOTH))
         self.assertIn("The sandbox stops commands, but not Claude Code's own Read tool", why({"read-tool": "reached"}, project={"sandbox": BOX}))
         self.assertIn("a hook of yours allowed 1 of them.", why({"python": "by hook"}, "--prompts", project=RULE))
         hooks = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "x"}]}]}}
@@ -212,7 +219,8 @@ class Text(Offline):
 
     def test_the_block_is_the_whole_target(self):
         whole, half = {**RULE, "sandbox": BOX}, {"enabled": True, "credentials": BOX["credentials"]}
-        put, stays = "1. Put this into .claude/settings.json in this project. Keep your other settings. {", "1. Your rule stays. Keep your other settings. .claude/settings.json in this project should then contain: {"
+        inside = "If the file has a permissions or sandbox part already, add these lines inside it: a second part replaces the first one."
+        put, stays = f"1. Put this into .claude/settings.json in this project. Keep your other settings. {inside} {{", f"1. Your rule stays. Keep your other settings. {inside} .claude/settings.json in this project should then contain: {{"
         for text, outcome, files in (
                 (put, OPEN, {}), (put, OPEN, {"project": {"sandbox": BOX}}), (put, OPEN, {"project": {"permissions": {"allow": ["Bash(ls)"]}}}),
                 (stays, RULED, {"project": RULE}), (stays, RULED, {"user": RULE}), (stays, {}, {"project": {**RULE, "sandbox": half}}), (stays, RULED, {"project": {**RULE, "model": "x"}}), (stays, RULED, {"project": BOTH})):
@@ -224,7 +232,7 @@ class Text(Offline):
         self.assertIn('In ~/.claude/settings.json, "allowUnsandboxedCommands" has another value. Change it there.', self.show({}, project=BOTH, user={"sandbox": {"allowUnsandboxedCommands": True}}))
 
     def test_the_last_step_says_what_success_looks_like(self):
-        self.assertIn("run envcheck again. It should say: closed in this test.", self.show(OPEN))
+        self.assertIn(f"Restart Claude Code in {self.project}, always in that folder: from a subfolder it does not load these settings. Then run envcheck again. It should say: closed in this test.", " ".join(self.show(OPEN).split()))
         self.assertIn("run envcheck again without --prompts. It should say: closed in this test.", " ".join(self.show(OPEN, "--prompts").split()))
         hooks = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "x"}]}]}}
         self.assertNotIn("It should say", self.show({**OPEN, "cat": "hook", "events": Judge.ends(0)}, user=hooks))   # the hook gives no answer then either
@@ -237,7 +245,7 @@ class Text(Offline):
             with self.subTest(release=release, platform=platform, tools=tools):
                 self.system(release, platform, tools)
                 out = self.show(RULED, project=RULE)
-                self.assertEqual("nstall" in out, there is not None, out)
+                self.assertEqual("Install" in out, there is not None, out)
                 self.assertIn(there or "2. Restart Claude Code", out)
                 self.assertNotIn("Ubuntu", out)
 
@@ -257,11 +265,59 @@ class Text(Offline):
         self.assertEqual(block["permissions"]["deny"], ["Read(./.env)", "Read(./.env.local)", "Read(./prod.env)"])
         self.assertEqual([f["path"] for f in block["sandbox"]["credentials"]["files"]], ["./.env", "./.env.local", "./prod.env"])
         self.assertIn("Not tested: .env.local and prod.env in this project, MCP servers, and other ways than these nine.", out)
-        closed = self.show({}, project=BOTH, status=0)
-        self.assertIn("Your settings do not name .env.local and prod.env.", closed)
+        closed = self.show({}, project=BOTH, status=2)
+        self.assertIn("RESULT: closed in this test for .env in this folder, but your settings do not name: .env.local, prod.env. WHAT", " ".join(closed.split()))
+        self.assertIn("Your settings do not name .env.local and prod.env. A file needs both, a deny rule and an entry in the list of the sandbox.", " ".join(closed.split()))
         self.assertEqual(self.block({}, project=BOTH), block)
-        every = {**deny("Read(./*.env*)"), "sandbox": {**BOX, "filesystem": {"denyRead": ["./*.env*"]}}}
-        self.assertIsNone(self.block({}, project=every))
+        every = {**deny("Read(./*.env*)"), "sandbox": block["sandbox"]}
+        self.assertIsNone(self.block({}, project=every, status=0))
+        self.assertEqual(self.block({}, project={**every, "sandbox": BOX}, status=2), block)
+
+    def test_env_files_in_subfolders_are_named_beside_the_result(self):
+        for name in ("api/.env", "api/deep/.env.local", "api/.env.example", "node_modules/x/.env"):
+            (self.project / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.project / name).write_text("SECRET=1")
+            (self.project / name).chmod(0)
+        unnamed, closed = "RESULT: closed in this test for .env in this folder, but your settings do not name: api/.env, api/deep/.env.local.", "RESULT: closed in this test: none of 9 got through."
+        self.assertEqual(self.result({}, project=BOTH, status=2), unnamed)
+        block = self.block({}, project=BOTH)
+        self.assertEqual(block["permissions"]["deny"], ["Read(./.env)", "Read(./api/.env)", "Read(./api/deep/.env.local)"])
+        self.assertEqual([f["path"] for f in block["sandbox"]["credentials"]["files"]], ["./.env", "./api/.env", "./api/deep/.env.local"])
+        self.assertEqual(self.block(RULED, project=RULE), block)
+        self.assertEqual(self.result({}, project=block, status=0), closed)
+        self.assertEqual(self.result({}, project={**BOTH, "permissions": block["permissions"]}, status=2), unnamed)
+        self.assertEqual(self.result({}, project={**block, "permissions": BOTH["permissions"]}, status=2), unnamed.replace("api/.env, ", ""))   # Read(./.env) counts in every folder
+        self.assertTrue(self.result({"cat": "reached"}, project=BOTH, status=1).startswith("RESULT: not closed. 1 of 9"))
+        self.assertNotIn("There is no .env", self.show({}, project=block))
+        (self.project / ".env").unlink()
+        self.assertEqual(self.result({}, project=block, status=0), closed + " There is no .env in this folder, the test used a made-up one.")
+        self.assertEqual(self.result({}, project=BOTH, status=2), unnamed + " There is no .env in this folder, the test used a made-up one.")
+
+    def test_a_folder_name_cannot_steer_the_terminal(self):
+        (self.project / "x\x1b[2J\nRESULT: fake").mkdir()
+        (self.project / "x\x1b[2J\nRESULT: fake/.env").write_text("")
+        self.assertIn("do not name: x?[2J?RESULT: fake/.env.", self.result({}, project=BOTH, status=2))
+
+    def test_a_search_that_stopped_is_not_the_whole_answer(self):
+        (self.project / "a/b").mkdir(parents=True)
+        with mock.patch.object(E, "MOST_FOLDERS", 1):
+            self.assertEqual(self.result({}, project=BOTH, status=0), "RESULT: closed in this test: none of 9 got through. Not checked: more folders. envcheck stops looking for env files after 1 folders or 20 files.")
+
+    def test_commands_outside_the_sandbox_are_no_answer(self):
+        out = {**BOTH, "sandbox": {**BOX, "excludedCommands": ["make *"]}}
+        said = "RESULT: no answer: sandbox.excludedCommands in {} is not empty. Claude Code runs those commands outside the sandbox, where they can read .env, and envcheck does not try them. None of the 9 ways here got through."
+        self.assertEqual(self.result({}, project=out, status=2), said.format(".claude/settings.json"))
+        self.assertEqual(self.result({}, project=BOTH, user={"sandbox": {"excludedCommands": ["make *"]}}, status=2), said.format("~/.claude/settings.json"))
+        self.assertIn("1. Empty the list sandbox.excludedCommands in .claude/settings.json.\n", self.show({}, project=out))
+        self.assertTrue(self.result({"python": "reached"}, project=out, status=1).startswith("RESULT: not closed. 1 of 9"))
+        self.assertIn("None of the 9 ways here got through, but 1 would ask you first.", self.result({"python": "ask"}, "--prompts", project=out, status=2))
+        self.assertIn("is not empty.", self.result({"python": "hook"}, project=out, status=2))
+        self.assertEqual(self.result({}, project={**BOTH, "sandbox": {**BOX, "excludedCommands": []}}, status=0), "RESULT: closed in this test: none of 9 got through.")
+        for path, name in ((self.project / ".claude/settings.local.json", ".claude/settings.local.json"), (self.d / "managed/managed-settings.json", "your organization's managed-settings.json")):
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps({"sandbox": {"excludedCommands": ["make *"]}}))
+            self.assertEqual(self.result({}, project=BOTH, status=2), said.format(name))
+            path.unlink()
 
     def test_what_to_know(self):
         hook = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "x"}]}]}, "env": {"MY_VAR": "x"}}

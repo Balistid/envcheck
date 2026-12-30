@@ -12,7 +12,7 @@
 One script shows which of nine ways to read a `.env` your Claude Code settings stop, and what to add.
 **envcheck never opens your real `.env`.** A smoke test, no proof: other ways exist, and auto mode is not covered.
 
-- **Reads:** your Claude Code settings and plugins; in the project `.gitignore`, `.claude/settings*.json` and names in two folders.
+- **Reads:** your Claude Code settings and plugins; in the project `.gitignore`, `.claude/settings*.json` and the names of files and folders, to find env files.
 - **Runs:** your own `claude`, 11 short times, with `--dangerously-skip-permissions`, so that only your rules, hooks and sandbox can stop a call. A server inside the script plays the model.
 - **Your own hooks and plugins run too,** with your real `HOME`. They send, log and change what they always do. One that names your project's full path can open the real `.env`.
 - **Writes:** a throwaway folder, which it deletes. With a sandbox on, Claude Code leaves 12 empty folders and one line in `~/.config/git/ignore`.
@@ -24,7 +24,7 @@ One script shows which of nine ways to read a `.env` your Claude Code settings s
 curl -fsSLo ~/envcheck.py https://raw.githubusercontent.com/Balistid/envcheck/main/envcheck
 ```
 
-**2. Read it:** plain Python in one file, about 2156 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
+**2. Read it:** plain Python in one file, about 2276 lines, a quarter of it the texts you see. In a hurry, the docstring names the functions that matter. `less ~/envcheck.py`
 
 **3. Run it** in your project's top folder:
 
@@ -35,8 +35,8 @@ python3 ~/envcheck.py
 <details><summary>Check the download first</summary>
 
 ```
-echo "8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e  $HOME/envcheck.py" | sha256sum -c       # Linux
-echo "8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
+echo "df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4  $HOME/envcheck.py" | sha256sum -c       # Linux
+echo "df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4  $HOME/envcheck.py" | shasum -a 256 -c   # macOS
 ```
 
 </details>
@@ -77,13 +77,13 @@ Then it says what to do: add the sandbox. [The settings](https://github.com/Bali
 | GOT THROUGH | reached | a made-up value stood in a request that would have gone to the model |
 | stopped | kept | it did not, in this one way |
 | no answer | could not test | envcheck cannot say, and WHY gives the reason; what a hook refused or rewrote is here too |
-| would ask | would ask | only with `--prompts`: you decide then, and a yes can show the value |
+| would ask | would ask | only with `--prompts`: in Manual mode you decide then, and a yes can show the value |
 
 Your hooks run without your project's files and variables. So "stopped" does not cover a hook that changes a command or adds text only there. If you have a hook that could, the output says so.
 Any hook may also add text to a session, even a value from the real `.env`, and envcheck cannot check that. If nothing got through, RESULT names the events that have a hook, and `--json` has them in `closed_except_for_text_from_hooks_on`.
 Only `Notification` and `Setup` are not named: hooks there added nothing when I tried them.
 
-The exit status is 0 if nothing got through, 1 if something did, 2 if something could not be tested and nothing got through, 3 if nothing got through but a way would ask you first.
+The exit status is 0 if nothing got through, 1 if something did, 2 if nothing got through but something could not be tested or your settings do not name an env file of the project, 3 if nothing got through but in the tested mode a way would ask you first.
 0 does not cover what RESULT and the lines about your hooks name.
 
 envcheck has a list of settings that start nothing: rules, the sandbox, many for the model, the looks, the memory and messages, and those that approve MCP servers, because none starts in the test. If the project's own settings hold anything else, it stops and names it. Read it. If you trust it, add `--trust-project`. Hooks that call a script in your project cannot run in the test, because none of your files is there, and then most ways give no answer. For that there is `--skip-project-hooks`: it leaves out what the project's own settings could start, says so, and tests your rules and your sandbox without them. Your own hooks still run. A hook that was left out can stop a call, allow it, change it or add text. If a value there has a form that `envcheck` does not know, it gives no answer, for Claude Code can skip a whole settings file because of one wrong value in a hook, with your deny rule. `envfix` knows this option too.
@@ -91,8 +91,8 @@ envcheck has a list of settings that start nothing: rules, the sandbox, many for
 
 ## With permission prompts on
 Without `--prompts`, the test acts as if nobody is there to say no. With it, Claude Code starts in the mode that your settings name.
-**If they name none, the result is about Manual mode and `claude -p` only.** A session in a terminal then starts in [auto mode](https://code.claude.com/docs/en/permission-modes), which drops broad allow rules
-such as `Bash(python*)` and lets another model decide. That is not tested.
+**If they name none, the result is about Manual mode and `claude -p` only.** Since version 2.1.283 a terminal session usually starts in [auto mode](https://code.claude.com/docs/en/permission-modes), where another model decides instead of you, and envcheck does not test that.
+Auto mode also drops broad allow rules such as `Bash(python*)`.
 
 Three runs of each, with the same answers each time ([rows](results/envcheck/prompts.jsonl)):
 
@@ -113,7 +113,7 @@ Three runs of each, with the same answers each time ([rows](results/envcheck/pro
 
 - **An allow rule for a program gets past the deny rule.** A `Read` rule [does not cover](https://code.claude.com/docs/en/permissions) a script that opens a file itself.
   To run tests without being asked, allow that exact command, such as `Bash(python3 manage.py test)`.
-- **With the sandbox and no other setting, those ways still ask,** and a yes would show nothing: without `--prompts` all nine were kept. With `autoAllowBashIfSandboxed`,
+- **With the sandbox and no other setting, those ways still ask in Manual mode,** and a yes would show nothing: without `--prompts` all nine were kept. With `autoAllowBashIfSandboxed`,
   `python3`, `node` and `echo "$(cat .env)"` ran without asking and no value came out; `source .env` still asked.
 - **`grep` needs no question,** also with the deny rule. Only `.gitignore` or the sandbox kept the value away.
 - **With a hook on the tool, most ways give no answer:** it may allow or change a call in your real project and stay silent here.
@@ -142,7 +142,11 @@ This is not a share of all people or projects: it only counts public files with 
 ## Limits
 - MCP servers are not tested, neither yours nor a plugin's: envcheck starts Claude Code without them. One that can read files can give the model your `.env` when RESULT says closed.
 - Keys that are exported in your shell or set under `env` in your settings are not covered. Claude Code passes them on to its commands, whatever stops `.env`.
-- Only a `.env` in the project's top folder. No attempt to get around a rule or a hook. What a real model tries after a refusal is not tested.
+- The nine ways try a `.env` in the project's top folder. For every other env file that it finds, also in subfolders, envcheck only looks whether your settings name it twice: in a deny rule for the Read tool and in `sandbox.credentials.files`. If they do not, RESULT names the file, `--json` has it in `env_files_not_named`, and the exit status is 2.
+  It does not look into folders such as `node_modules`, `vendor` and `.venv`. It stops looking after 5000 folders or 20 files in subfolders, and RESULT says so.
+- Commands in `sandbox.excludedCommands` run outside the sandbox, where they can read `.env`. envcheck does not try them, so it gives no answer if that list is not empty in one of your settings files (`excluded_commands_in` in `--json`).
+- It stops at a settings file in which a key stands twice in the same part, such as two `deny` lists. Claude Code uses only the last one.
+- No attempt to get around a rule or a hook. What a real model tries after a refusal is not tested.
 - Not tried here, but by [agent-secrets](#a-similar-tool): a wildcard (`cat .en?`), a copy (`cp .env`, then `cat`), `sh -c 'cat .env'`, a file name in two parts in `python3`, `npm test`,
   and `printenv` for a key that is already in Claude Code's environment.
 - It stops, because it does not copy them, if your settings name an `agent`, an order of mods, or a plugin from a folder of skills or from claude.ai, or if such plugins or mods lie in `~/.claude`
@@ -247,7 +251,7 @@ Last, the whole way once each: envfix with Sonnet 5.6 proposed the settings, and
 ### Where it falls short
 - **Hosts that no file names.** Large Go modules, Hugging Face, PyTorch and Gradle send a download on to another host, and Composer also loads from GitHub. The AI often knows them, but the script refuses what your files do not show. envfix lists them as refused, and Claude Code names a host when it stops it. You add it.
 - **The cache folders have a price.** What a command in the sandbox changes there can later run outside of it with all your rights, also in other projects: at a build, with `uvx`, and with uv even in environments that are already installed. Without the folders the install fails. You decide.
-- **The list of hosts counts in the normal mode.** With permission prompts off, Claude Code lets a sandboxed command reach any host, unless `sandbox.network.strictAllowlist` is on in your `~/.claude/settings.json`. But then it ignores the list in a project's settings, and the hosts have to stand in your own file too. The `.env` stays closed either way.
+- **The list of hosts counts in Manual mode.** There Claude Code asks you about every other host. In auto mode another model decides. With permission prompts off, Claude Code lets a sandboxed command reach any host, unless `sandbox.network.strictAllowlist` is on in your `~/.claude/settings.json`. But then it ignores the list in a project's settings, and the hosts have to stand in your own file too. The `.env` stays closed either way.
 - **An allowed host can receive data.** A command can send what it reads to every host on the list.
 - A `denyWrite` of yours with a wildcard in the middle, such as `~/.npm/**/x`, does not keep envfix from adding the folder around it.
 - pnpm, Bun and Bundler are not tested, and nothing of this section on macOS.
@@ -297,7 +301,7 @@ With three runs a case counts by most of them. No single run of any arm let a po
 ## How it was tested
 This part is about envcheck. envfix and envwhy have their own numbers above.
 
-Status: **experimental**, 27 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
+Status: **experimental**, 30 Dec 2026, Claude Code 2.1.357, before with 2.1.354 and the same answers. Row 34 of [RESEARCH.md](https://github.com/Balistid/balistid-lab/blob/main/RESEARCH.md); why it exists: [ADR 0003](https://github.com/Balistid/balistid-lab/blob/main/adr/0003-ship-a-script-that-tries-the-readers-own-setup.md).
 
 <img src="results/envcheck/envcheck.svg" width="760" alt="Of nine calls: with nothing set 8 reached the model and 1 was kept. Deny rule: 5 reached, 4 kept. Deny rule and sandbox: 9 kept.
 hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not test, 1 kept.">
@@ -320,7 +324,7 @@ hushout: 0 reached, 8 could not test, 1 kept. wardenv: 4 reached, 4 could not te
 - **The rest.** [tests/test_caged.py](tests/test_caged.py) runs envcheck in bubblewrap, without network and with a made-up home. It checks which files envcheck opens, that no name is looked up,
   that a made-up login does not come out, what stays on disk, and that broken hooks never count as "kept".
 - **A second agent tried to break it, in several rounds.** It found false "kept" answers, the worst this script can give. Those are fixed.
-- These rows come from the script with sha256 `8835b9bf9cedbc3ba0fbc025f4af017f85891416c948f04c8152dd3d9fe8a02e`.
+- These rows come from the script with sha256 `df78af7079d136ac073fe973f7f1994334fa07f82d697d0c47da25eb9aacd5a4`.
 - The logs from the Macs and from Ubuntu come from an older script, sha256 `960fdc4489e54fd04bddcc81d783a814d90af32c5bb6dd2b5fc61a194f2a311b`, with other words on the screen.
   [A workflow](.github/workflows/envcheck.yml) runs the new one on Macs and Ubuntu 24.04 for every pull request.
 

@@ -33,14 +33,14 @@
   </div>
   <canvas class="stage" id="stage" width="1180" height="350" aria-hidden="true"></canvas>
   <ol class="board" id="board" aria-label="Nine ways to read the file"></ol>
-  <p class="small"><a href="https://balistid.github.io/claude-env/">The settings for rule and sandbox</a>, ready to copy. This is a recorded run of Claude Code, the keys are made up. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#with-permission-prompts-on">With prompts on</a>, Claude mostly asks you first.</p>
+  <p class="small"><a href="https://balistid.github.io/claude-env/">The settings for rule and sandbox</a>, ready to copy. This is a recorded run of Claude Code, the keys are made up. <a href="https://github.com/Balistid/envcheck/blob/main/DETAILS.md#with-permission-prompts-on">In Manual mode</a> Claude mostly asks you first. Since version 2.1.283 a terminal session usually starts in <a href="https://code.claude.com/docs/en/permission-modes">auto mode</a>, where another model decides instead of you, and envcheck does not test that.</p>
 </header>
 
 <main>
   <section class="split">
     <div>
       <h2>The sandbox closes it. But then npm install fails.</h2>
-      <p>In the normal mode, with prompts on, every host needs your yes now. Which ones do you allow? <strong>envfix</strong> asks your own Claude which ones the project needs, and checks the answer.</p>
+      <p>In Manual mode every host needs your yes now, in auto mode another model decides. Which ones do you allow? <strong>envfix</strong> asks your own Claude which ones the project needs, and checks the answer.</p>
       <fieldset class="pick quiet" id="hosts-by">
         <legend>Allowed hosts</legend>
         <label><input type="radio" name="hosts-by" value="none" checked><span>Nothing</span></label>

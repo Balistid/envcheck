@@ -46,7 +46,7 @@ Ten seconds, no API key. You need Claude Code, git and Python 3.9 or newer, on L
 
 **It's not only my settings.** I took 100 random settings files with such a rule from public projects. 81 gave an answer, and in **80** of them something got through. The other one forbids every shell command. That is with prompts off and without the projects' own hooks, which may stop more. [How I did it](DETAILS.md#on-other-peoples-settings)
 
-That run had permission prompts off. With prompts on, one way still needs no question, for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on).
+That run had permission prompts off. In Manual mode one way still needs no question, and for the others Claude Code [asks you first](DETAILS.md#with-permission-prompts-on). Since version 2.1.283 a terminal session usually starts in [auto mode](https://code.claude.com/docs/en/permission-modes), where another model decides instead of you, and envcheck does not test that.
 
 ## It got through. Now what?
 Turn on the sandbox, envcheck prints the settings. Then it's 0 of 9. But now `npm install` is broken, and so are Go, Cargo and uv, because the sandbox blocks every host that you haven't allowed. So:

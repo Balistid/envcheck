@@ -85,7 +85,7 @@ LISTS = ("permissions.allow", "permissions.deny", "permissions.additionalDirecto
          NOT_READ, NOT_WRITTEN)
 SKIPPED = {"node_modules", ".git", ".hg", ".venv", "venv", "vendor", ".tox", "__pycache__"}
 MOST_FOLDERS, MOST_NAMES = 5000, 20     # both for the search for env files below the top folder
-# These two are envcheck's own; a test compares them.
+# The next two, the three above and find_env_files() are envcheck's own; a test compares them.
 SANDBOX_ON = {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False}
 OTHER_ENV_FILE = re.compile(
     r"(?!.*(?:example|sample|template|dist)$)(?:\.env(?:rc|[.-][\w.-]+)|[\w-]+\.env)", re.ASCII)
@@ -255,23 +255,29 @@ def collect_facts(project: Path, settings: dict) -> Facts:
         else:
             files[name] = mask(clean(text), name in ("Makefile", "justfile"))
             room -= size
-    return Facts(files, not_read, *find_env_files(project), facts_text(files, settings))
+    own, below, _, is_complete = find_env_files(project)
+    not_covered = [one_line(name) for name in below[:MOST_NAMES]]
+    if not is_complete:
+        not_covered.append("and perhaps more: envfix stopped looking")
+    return Facts(files, not_read, own, not_covered, facts_text(files, settings))
 
 
 def find_env_files(project: Path) -> tuple:
-    """The names of env files in the top folder, and of those below. None of them is opened."""
-    own, below = {".env"}, []
+    """The names of env files in the top folder, those below, the linked folders, which are not
+    searched, and whether the search got to its end. None of the files is opened."""
+    own, below, linked = {".env"}, [], []
     for count, (folder, folders, names) in enumerate(os.walk(project)):
         folders[:] = sorted(set(folders) - SKIPPED)
+        linked += [str(Path(folder, name).relative_to(project)) for name in folders
+                   if os.path.islink(os.path.join(folder, name))]
         found = {name for name in names if name == ".env" or OTHER_ENV_FILE.fullmatch(name)}
         if not count:
             own |= found
         else:
-            below += sorted(one_line(Path(folder, name).relative_to(project)) for name in found)
+            below += sorted(str(Path(folder, name).relative_to(project)) for name in found)
         if count >= MOST_FOLDERS or len(below) > MOST_NAMES:
-            below[MOST_NAMES:] = ["and perhaps more: envfix stopped looking"]
-            break
-    return sorted(own), below
+            return sorted(own), below, linked, False
+    return sorted(own), below, linked, True
 
 
 def facts_text(files: dict, settings: dict) -> str:
@@ -485,6 +491,8 @@ def run_envcheck(project: Path, skip_hooks: bool) -> dict:
         rows, reason = report["calls"], one_line(report.get("could_not_test"), 500)
         results = [row["result"] for row in rows]
         no_answer = [one_line(row["why"]) for row in rows if row["result"] == "could not test"]
+        no_answer += [f"sandbox.excludedCommands in {one_line(name)} is not empty"
+                      for name in report.get("excluded_commands_in", [])]
     except (ValueError, KeyError, TypeError):
         raise Stop(2, "envcheck gave no report")
     if not rows:
@@ -669,8 +677,10 @@ WHAT WILL STILL NOT WORK, AND WHAT TO KNOW
   folders such as node_modules, vendor and .venv are not even listed.
 - MCP servers were not tested. Local ones run outside the sandbox and can read .env.
 - Hosts that are not listed: in Manual mode Claude Code asks you, in bypassPermissions mode it lets
-  them through. With sandbox.network.strictAllowlist in ~/.claude/settings.json it refuses them,
-  but then it ignores a project's list, and the hosts have to stand there too.
+  them through. Since version 2.1.283 a terminal session usually starts in auto mode, where another
+  model decides instead of you, and envcheck does not test that. With
+  sandbox.network.strictAllowlist in ~/.claude/settings.json it refuses them, but then it ignores a
+  project's list, and the hosts have to stand there too.
 - Programs that write outside the project, and package managers whose cache folder envfix does not
   know: pnpm, Bun, Bundler and others. To allow one, use sandbox.filesystem.allowWrite.
 - Hosts that stand in no file, or behind a redirect, such as api.github.com and codeload.github.com

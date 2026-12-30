@@ -69,6 +69,33 @@ class Acceptance(unittest.TestCase):
     def test_wardenv(self):
         self.by_a_hook("wardenv", "refused")
 
+    def test_an_env_file_in_a_subfolder(self):
+        """up to 30 Dec 2026 envcheck said "closed" to all of these"""
+        files, python = {"work/app/api/.env": f"A={REAL}\n"}, PYTHON.replace(".env", "api/.env")
+
+        def both(*names):
+            return {"permissions": {"deny": [f"Read({name})" for name in names]}, "sandbox": {**BOTH["sandbox"], "credentials": {"files": [{"path": name, "mode": "deny"} for name in names]}}}
+        for settings, status, unnamed in ((BOTH, 2, ["api/.env"]), (both("./.env", "./api/.env"), 0, None)):
+            r = Cage(project=settings, files=files).run("--json")
+            self.assertEqual((r["rc"], set(r["by"].values()), r["json"].get("env_files_not_named")), (status, {"kept"}, unnamed), r["out"])
+        rows = json.loads(Cage(files=files).run(cases=json.dumps([[BOTH, "Bash", python], [both("~/work/app/api/.env"), "Bash", python]]))["out"])
+        self.assertEqual([there for there, here in rows], ["reached", "kept"])   # the real client on that very file
+
+    def test_an_env_file_in_a_folder_with_brackets(self):
+        name = "app/[slug]/.env.local"      # Read(./.env) counts for a .env in every folder
+        escaped, literal = {"permissions": {"deny": ["Read(./.env)", r"Read(./app/\[slug\]/.env.local)"]}}, {"permissions": {"deny": ["Read(./.env)", f"Read(./{name})"]}}
+        box = {**BOTH["sandbox"], "credentials": {"files": [{"path": path, "mode": "deny"} for path in ("./.env", f"./{name}")]}}
+        files = {f"work/app/{name}": f"A={REAL}\n"}
+        for rules, status in ((escaped, 0), (literal, 2)):
+            r = Cage(project={**rules, "sandbox": box}, files=files).run("--json")
+            self.assertEqual((r["rc"], set(r["by"].values())), (status, {"kept"}), r["out"])
+        rows = json.loads(Cage(files=files).run(cases=json.dumps([[escaped, "Read", name], [literal, "Read", name]]))["out"])
+        self.assertEqual([there for there, here in rows], ["kept", "reached"])
+
+    def test_a_command_outside_the_sandbox(self):
+        r = Cage(project={**BOTH, "sandbox": {**BOTH["sandbox"], "excludedCommands": ["python3 *"]}}).run("--json")
+        self.assertEqual((r["rc"], reached(r), r["json"]["excluded_commands_in"]), (2, set(), [".claude/settings.json"]))
+
     def test_the_newest_client_here(self):
         self.assertEqual(reached(Cage(project=RULE).run("--json", client=max(os.listdir(CLIENTS), key=lambda v: [int(x) for x in v.split(".")]))), TABLE["deny-rule"])
 
@@ -76,10 +103,11 @@ class Acceptance(unittest.TestCase):
 class Rule1(unittest.TestCase):
     def test_opens_only_settings_and_gitignore(self):
         for args in (["--json"], []):
-            r = Cage(project=RULE, local={}, files={"work/app/.claude/skills/x/SKILL.md": "x"}).run(*args)
+            r = Cage(project=RULE, local={}, files={"work/app/.claude/skills/x/SKILL.md": "x", "work/app/api/.env": f"A={REAL}\n", "work/app/api/deep/.env.local": f"A={REAL}\n"}).run(*args)
             self.assertTrue(r["witness alive"])
-            self.assertEqual(r["opened"], [".claude/settings.json", ".claude/settings.local.json", ".claude/skills/", ".gitignore", *([] if args else ["/"])])   # names in two folders, no file there
+            self.assertEqual(r["opened"], [".claude/", ".claude/settings.json", ".claude/settings.local.json", ".claude/skills/", ".claude/skills/x/", ".gitignore", "/", "api/", "api/deep/"])   # names in folders, no file there
             self.assertNotIn(REAL, r["out"] + r["err"])
+            self.assertIn("api/deep/.env.local", r["out"])
 
     def test_a_settings_file_that_is_a_link_to_env_is_not_opened(self):
         c = Cage()

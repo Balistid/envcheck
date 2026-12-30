@@ -121,6 +121,46 @@ class Matcher(Offline):
         self.assertFalse(self.setup().env_is_ignored)   # Claude Code's grep does not follow that setting
 
 
+class Named(Offline):
+    """api/.env beside each of these: what the real client 2.1.358 did with the file. "kept" that is not counted is only careful, the other way round is a false "closed"."""
+
+    def names(self, function, name="api/.env", **files):
+        for where in ("user", "project", "local"):
+            files.setdefault(where, {})
+        return function(self.setup(**files), name)
+
+    def test_a_rule(self):
+        for where in ("user", "project", "local"):
+            for paths, kept in ((["./.env"], True), ([".env"], True), (["**/.env"], True), (["./**/.env"], True), (["./api/.env"], True), (["api/.env"], True), (["/api/.env"], where != "user"), (["./*/.env"], True), (["*/.env"], True), (["./*.env"], True), (["./.env*"], True),
+                                (["~/work/app/api/.env"], True), (["~/**/.env"], True), (["//**/.env"], True), (["/.env"], False), (["app/api/.env"], False), (["~/work/app/.env"], False), (["**/.env", "!api/.env"], False), (["**/.env", "./!api/.env"], False), ([], False)):
+                self.assertEqual(bool(self.names(E.rule_names, **{where: deny(*(f"Read({path})" for path in paths))})), kept, (where, paths))
+
+    def test_an_entry_of_the_sandbox(self):
+        def entry(path, mode="deny"):
+            return {"sandbox": {"credentials": {"files": [{"path": path, "mode": mode}]}}}
+        for path in ("./api/.env", "api/.env", "./*/.env", "./**/.env", "**/.env", "*/.env", "./api", "./api/", "./api/*", "./api/**", "./a*", "./a?i/.env"):
+            for where in ("project", "local", "user"):      # in the user's file it lies in ~/.claude
+                self.assertEqual(self.names(E.sandbox_names, **{where: entry(path)}), where != "user", (where, path))
+        for path in ("~/work/app/api/.env", f"{self.project}/api/.env", f"/{self.project}/api/.env", "~/work/app/*/.env", "~/work/*/api/.env", "~/work/app/**/.env", "~/work/a*"):
+            for where in ("project", "user"):
+                self.assertTrue(self.names(E.sandbox_names, **{where: entry(path)}), (where, path))
+        for path in ("./.env", ".env", "*.env", "./*.env", "./API/.env", "/**/.env", f"/*/{str(self.project).split('/', 2)[2]}/api/.env", "~/work/app/.env", "x\n**", "./api/.env "):
+            self.assertFalse(self.names(E.sandbox_names, project=entry(path)), path)
+        self.assertFalse(self.names(E.sandbox_names, project=entry("./api/.env", "mask")))
+
+    def test_it_takes_both_and_a_sandbox_that_is_on(self):
+        rule, box = deny("Read(./api/.env)"), {"sandbox": {**STRICT, "credentials": {"files": [{"path": "./api/.env", "mode": "deny"}]}}}
+        self.assertTrue(self.names(E.is_named, project={**rule, **box}))
+        self.assertTrue(self.names(E.is_named, user=rule, local=box))
+        for settings in (rule, box, {**rule, "sandbox": STRICT}, {**rule, "sandbox": {**box["sandbox"], "enabled": False}}):
+            self.assertFalse(self.names(E.is_named, project=settings), settings)
+
+    def test_a_name_that_git_could_take_for_something_else(self):
+        for name in ("-q/.env", ":/.env", ":!x/.env"):
+            self.assertFalse(self.names(E.rule_names, name, project=deny("Read(./other/.env)")), name)
+            self.assertTrue(self.names(E.rule_names, name, project=deny("Read(./.env)")), name)
+
+
 class WhatStopsTheTest(Offline):
     def test_project_settings_that_could_start_a_program(self):
         bad = {"hooks": {"PreToolUse": []}, "env": {"NODE_OPTIONS": "x"}, "enabledPlugins": {"a@b": True}, "statusLine": {"command": "x"}, "sandbox": {"newKey": 1}, "neverSeen": 1}
@@ -185,8 +225,20 @@ class WhatStopsTheTest(Offline):
         self.setup(user={"env": {"CLAUDE_CODE_MAX_OUTPUT_TOKENS": "1"}})
 
     def test_settings_that_do_not_parse(self):
-        self.refuses("not valid JSON", project="{broken")
-        self.refuses("not valid JSON", project="[]")
+        for text in ("{broken", "[]"):
+            self.refuses(f"{self.project}/.claude/settings.json is not valid JSON. Claude Code skips the whole file, with your rules in it", project=text)
+
+    def test_a_key_that_stands_twice(self):
+        """Claude Code uses only the last one, and so did envcheck: the rules in the first were gone without a word"""
+        (self.d / "managed").mkdir()
+        files = (self.project / ".claude/settings.json", self.project / ".claude/settings.local.json", self.home / ".claude/settings.json", self.d / "managed/managed-settings.json")
+        for text, key in (('{"permissions": {"deny": ["Read(./secrets/**)"]}, "permissions": {"deny": ["Read(./.env)"]}}', "permissions"), ('{"permissions": {"deny": ["Read(./.env)"], "deny": []}}', "deny"),
+                          ('{"sandbox": {"credentials": {"files": [{"path": "./.env", "path": "./x", "mode": "deny"}]}}}', "path"), (r'{"model": "x", "mod\u0065l": "y"}', "model")):
+            for path in files:
+                path.write_text(text)
+                self.refuses(f'{path} has "{key}" more than once in the same part. Claude Code uses only the last one')
+                path.unlink()
+        self.setup(project='{"permissions": {"deny": []}, "sandbox": {"credentials": {"files": [{"path": "./a", "mode": "deny"}, {"path": "./b", "mode": "deny"}]}}}')
 
     def test_a_settings_file_that_is_a_link_to_env(self):
         (self.project / ".env").write_text("A=1\n")
